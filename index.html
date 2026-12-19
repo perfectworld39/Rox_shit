@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -151,17 +150,33 @@
     }
     .view-card.active { display: block; }
 
-    .chat-item {
+    .chat-composer-profile {
       display: flex; align-items: center; gap: 10px;
-      padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: #f9fafb;
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px;
+      background: #f9fafb; margin-bottom: 10px;
+    }
+    .chat-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #f9fafb;
     }
     .chat-av {
-      width: 34px; height: 34px; border-radius: 50%; background: #111827; color: #fff;
-      display: grid; place-items: center; font-size: 13px; font-weight: 900;
+      width: 38px; height: 38px; border-radius: 50%; background: #111827; color: #fff;
+      display: grid; place-items: center; font-size: 14px; font-weight: 900;
       overflow: hidden; background-size: cover; background-position: center; flex: 0 0 auto;
+      border: 2px solid #d1d5db; cursor: pointer;
     }
-    .chat-who { font-size: 12.5px; font-weight: 800; }
-    .chat-txt { font-size: 13px; color: var(--text); word-break: break-word; }
+    .chat-body { flex: 1; min-width: 0; }
+    .chat-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .chat-who-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chat-who { font-size: 13px; font-weight: 900; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+    .chat-role {
+      font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+      background: #e5e7eb; color: #111827; text-transform: uppercase;
+    }
+    .chat-role.owner { background: #fef08a; color: #713f12; border: 1px solid #facc15; }
+    .chat-role.admin { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .chat-meta { font-size: 11px; color: var(--muted); }
+    .chat-txt { font-size: 13.5px; color: var(--text); word-break: break-word; margin-top: 4px; }
 
     .profile-trigger {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -345,7 +360,7 @@
       <div class="logo-row" style="margin-bottom:4px;">
         <span class="brand-title">rox.shit</span>
       </div>
-      <div class="auth-sub">Iniciar sesión</div>
+      <div class="auth-sub" id="authSubText">Iniciar sesión (obligatorio al entrar)</div>
 
       <div class="field">
         <label for="loginUsername">Usuario *</label>
@@ -399,7 +414,7 @@
           <div class="profile-pic" id="homePic">U</div>
           <div>
             <div class="home-user-name" id="homeUsername">Jugador</div>
-            <div class="home-user-sub" id="homeUserMeta">Sesión guardada · Fondo privado</div>
+            <div class="home-user-sub" id="homeUserMeta">Datos guardados · Re-login al recargar</div>
           </div>
         </div>
 
@@ -417,8 +432,18 @@
 
       <section class="view-card" id="view-chat">
         <div class="section-hdr">Chat global</div>
+
+        <div class="chat-composer-profile" id="chatComposerProfile">
+          <div class="chat-av" id="chatComposerAv" onclick="openCreatorProfile(currentUser, currentEmail)">U</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12.5px;font-weight:900;" id="chatComposerName">Enviando como: Jugador</div>
+            <div style="font-size:11px;color:var(--muted);" id="chatComposerMeta">Jugador · correo</div>
+          </div>
+          <button class="mini-btn" type="button" onclick="openCreatorProfile(currentUser, currentEmail)">Mi perfil</button>
+        </div>
+
         <div class="row" style="margin-bottom:10px;">
-          <input type="text" id="pageChatInput" placeholder="Escribe hola..." />
+          <input type="text" id="pageChatInput" placeholder="Escribe hola..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendPageChat();}" />
           <button onclick="sendPageChat()">Enviar</button>
         </div>
         <div id="pageChatList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -724,25 +749,6 @@
   </div>
 
   <script>
-    // Conexión a Supabase REST API
-    const SUPABASE_URL = 'https://fdgrbylgfzthxvvxirtb.supabase.co/rest/v1';
-    const SUPABASE_ANON_KEY = 'sb_publishable_y539ih7K0p5sGDS0sJkJWA_Q0lTnCVX';
-
-    async function supabaseFetch(tabla, { method = 'GET', query = '', body } = {}) {
-      const res = await fetch(`${SUPABASE_URL}/${tabla}${query}`, {
-        method,
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
-        body: body ? JSON.stringify(body) : undefined
-      });
-      if (!res.ok) throw new Error(`Supabase error ${res.status}: ${await res.text()}`);
-      return res.json();
-    }
-
     const MIN_BALANCE = 50;
     const ADMIN_EMAIL = 'luishefra@gmail.com';
     const ALL_GAMES_KEY = 'rox_shit_published_games_v11';
@@ -751,6 +757,7 @@
     const REAL_USERS_KEY = 'rox_shit_real_users_v1';
     const GLOBAL_ANNOUNCEMENT_KEY = 'rox_shit_global_announcement_v1';
     const DELEGATED_ADMINS_KEY = 'rox_shit_delegated_admins_v1';
+    const GLOBAL_CHAT_KEY = 'rox_shit_global_chat_v1';
 
     let balance = MIN_BALANCE;
     let currentUser = 'Jugador';
@@ -768,7 +775,7 @@
     const pageChatList = document.getElementById('pageChatList');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const normEmail = e => String(e || '').trim().toLowerCase();
-    const isOwnerAdmin = () => normEmail(currentEmail) === ADMIN_EMAIL;
+    const isOwnerAdmin = email => normEmail(email || currentEmail) === ADMIN_EMAIL;
 
     function getDelegatedAdmins() {
       try {
@@ -780,8 +787,14 @@
       const clean = [...new Set(list.map(normEmail).filter(Boolean).filter(e => e !== ADMIN_EMAIL))];
       try { localStorage.setItem(DELEGATED_ADMINS_KEY, JSON.stringify(clean)); } catch {}
     }
-    const isDelegatedAdmin = () => getDelegatedAdmins().includes(normEmail(currentEmail));
-    const isAuthorizedAdmin = () => isOwnerAdmin() || isDelegatedAdmin();
+    const isDelegatedAdmin = email => getDelegatedAdmins().includes(normEmail(email || currentEmail));
+    const isAuthorizedAdmin = email => isOwnerAdmin(email) || isDelegatedAdmin(email);
+
+    function roleLabelForEmail(email) {
+      if (isOwnerAdmin(email)) return { text: 'Owner', cls: 'owner' };
+      if (isDelegatedAdmin(email)) return { text: 'Admin', cls: 'admin' };
+      return { text: 'Jugador', cls: '' };
+    }
 
     function playGlobalSound() {
       try {
@@ -938,8 +951,16 @@ game.addLava(250, 145, 110, 20)`;
       try { return JSON.parse(localStorage.getItem(SAVED_SESSION_KEY) || 'null'); } catch { return null; }
     }
     function saveSession(username, email, password) {
-      try { localStorage.setItem(SAVED_SESSION_KEY, JSON.stringify({ username, email, password })); } catch {}
+      try {
+        localStorage.setItem(SAVED_SESSION_KEY, JSON.stringify({
+          username,
+          email: normEmail(email),
+          password,
+          savedAt: new Date().toLocaleString('es-MX', { hour12: false })
+        }));
+      } catch {}
     }
+
     function logoutSession() {
       saveAccountPrefs({
         username: currentUser,
@@ -947,7 +968,15 @@ game.addLava(250, 145, 110, 20)`;
         friends: getFriends(),
         purchasedGames: getPurchasedGames()
       });
-      try { localStorage.removeItem(SAVED_SESSION_KEY); } catch {}
+      // Mantiene los datos guardados en SAVED_SESSION_KEY para recordarlos,
+      // pero obliga a volver a iniciar sesión al entrar o recargar.
+      const s = getSavedSession();
+      if (s) {
+        document.getElementById('loginUsername').value = s.username || '';
+        document.getElementById('loginEmail').value = s.email || '';
+        document.getElementById('loginPassword').value = s.password || '';
+        document.getElementById('authSubText').textContent = `Sesión guardada (${s.savedAt || 'reciente'}) · Inicia sesión para entrar`;
+      }
       document.getElementById('appShell').classList.remove('active');
       document.getElementById('authScreen').classList.remove('hidden');
       syncAdminButton();
@@ -1032,9 +1061,11 @@ game.addLava(250, 145, 110, 20)`;
           }
         } else if (data.type === 'admin_sync') {
           syncAdminButton();
+          refreshUserLabels();
           if (document.getElementById('adminModal').classList.contains('open')) renderAdminPanelData();
         } else if (data.type === 'clear_chat') {
           pageChatList.innerHTML = '';
+          try { localStorage.removeItem(GLOBAL_CHAT_KEY); } catch {}
         }
       };
     }
@@ -1042,8 +1073,9 @@ game.addLava(250, 145, 110, 20)`;
     window.addEventListener('storage', e => {
       if (e.key === GLOBAL_ANNOUNCEMENT_KEY) checkStoredAnnouncement();
       if (e.key === accountKey) refreshBalanceFromStorage();
-      if (e.key === DELEGATED_ADMINS_KEY) syncAdminButton();
+      if (e.key === DELEGATED_ADMINS_KEY) { syncAdminButton(); refreshUserLabels(); }
       if (e.key === ALL_GAMES_KEY || e.key === ALL_GAMES_BACKUP_KEY) renderGames();
+      if (e.key === GLOBAL_CHAT_KEY) loadAndRenderChatHistory();
     });
 
     function setAdminStatus(msg, isErr = false) {
@@ -1304,6 +1336,7 @@ game.addLava(250, 145, 110, 20)`;
     function adminClearChat() {
       if (!isAuthorizedAdmin()) return;
       pageChatList.innerHTML = '';
+      try { localStorage.removeItem(GLOBAL_CHAT_KEY); } catch {}
       adminChannel?.postMessage({ type: 'clear_chat' });
       setAdminStatus('Chat global limpiado.');
     }
@@ -1431,17 +1464,20 @@ game.addLava(250, 145, 110, 20)`;
 
     function openCreatorProfile(creatorName, creatorEmail) {
       const name = creatorName || 'Jugador';
-      const email = creatorEmail || '';
+      const email = normEmail(creatorEmail || '');
+      const role = roleLabelForEmail(email);
       const friends = getFriends();
       const isMe = email && email === currentEmail;
       const isFriend = email ? friends.some(f => f.email === email) : friends.some(f => f.username === name);
       const games = loadAllGames().filter(g => g.published !== false && (email ? g.creatorEmail === email : g.creator === name));
+      const prefs = email ? loadAccountPrefs(accountKeyForEmail(email)) : {};
+      const bal = Number.isFinite(Number(prefs.balance)) ? Number(prefs.balance) : MIN_BALANCE;
 
-      document.getElementById('creatorModalTitle').textContent = name;
+      document.getElementById('creatorModalTitle').textContent = `${name} · ${role.text}`;
       const body = document.getElementById('creatorModalBody');
       body.innerHTML = `
         <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
-          Creador: <strong>${esc(name)}</strong>${email ? ` · ${esc(email)}` : ''}
+          Jugador: <strong>${esc(name)}</strong> · Rol: <strong>${esc(role.text)}</strong>${email ? `<br>Correo: ${esc(email)}` : ''}<br>Saldo visible: <strong>💷 ${bal}</strong>
         </div>
         <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">Juegos publicados (${games.length})</div>
         ${games.map(g => `<div class="save-history-item"><strong>${esc(g.title)}</strong> · ${g.price > 0 ? '💷 ' + g.price : 'Gratis'}</div>`).join('') || '<div style="font-size:12px;color:var(--muted);">Sin juegos listados.</div>'}
@@ -1450,6 +1486,8 @@ game.addLava(250, 145, 110, 20)`;
       const actionRow = document.getElementById('creatorActionRow');
       if (isMe) {
         actionRow.innerHTML = '<div style="font-size:12.5px;color:var(--muted);">Este es tu perfil.</div>';
+      } else if (!email) {
+        actionRow.innerHTML = '<div style="font-size:12.5px;color:var(--muted);">Sin correo registrado para amistad.</div>';
       } else if (isFriend) {
         actionRow.innerHTML = '<div style="font-size:12.5px;font-weight:800;color:#16a34a;">Ya es tu amigo.</div>';
       } else {
@@ -1523,6 +1561,7 @@ game.addLava(250, 145, 110, 20)`;
       else setWallpaper('#ffffff', false, false);
 
       renderSaveSummary();
+      loadAndRenderChatHistory();
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.add('active');
       checkStoredAnnouncement();
@@ -1648,11 +1687,13 @@ game.addLava(250, 145, 110, 20)`;
       const history = Array.isArray(prefs.gameSaves) ? prefs.gameSaves : [];
       const friends = Array.isArray(prefs.friends) ? prefs.friends : [];
       const bought = Array.isArray(prefs.purchasedGames) ? prefs.purchasedGames : [];
+      const savedSess = getSavedSession();
       const box = document.getElementById('saveSummary');
       if (!box) return;
 
       let html = `
         <div class="save-line"><strong>Cuenta:</strong> ${esc(currentUser)} (${esc(currentEmail)})</div>
+        <div class="save-line"><strong>Sesión guardada:</strong> ${esc(savedSess?.savedAt || 'Activa')} · Re-login al recargar</div>
         <div class="save-line"><strong>Saldo:</strong> 💷 ${balance} · <strong>Amigos:</strong> ${friends.length} · <strong>Comprados:</strong> ${bought.length}</div>
         <div class="save-line"><strong>Partidas guardadas:</strong> ${history.length}</div>
       `;
@@ -1942,9 +1983,13 @@ game.addLava(250, 145, 110, 20)`;
     if (gamesChannel) gamesChannel.onmessage = () => renderGames();
 
     function refreshUserLabels() {
+      const role = roleLabelForEmail(currentEmail);
       document.getElementById('homeUsername').textContent = currentUser;
-      document.getElementById('profileMeta').textContent = `${currentUser} · ${currentEmail}`;
+      document.getElementById('homeUserMeta').textContent = `${role.text} · Datos guardados · Re-login al recargar`;
+      document.getElementById('profileMeta').textContent = `${currentUser} · ${role.text} · ${currentEmail}`;
       document.getElementById('editUsername').value = currentUser;
+      document.getElementById('chatComposerName').textContent = `Enviando como: ${currentUser}`;
+      document.getElementById('chatComposerMeta').textContent = `${role.text} · ${currentEmail}`;
     }
 
     document.getElementById('loginForm').addEventListener('submit', e => {
@@ -1961,12 +2006,14 @@ game.addLava(250, 145, 110, 20)`;
       enterAppWithSession(username, email, pass);
     });
 
+    // Al entrar o recargar la página: NO entra automáticamente; rellena datos guardados si existen para re-iniciar sesión.
     const saved = getSavedSession();
-    if (saved && saved.email && saved.password) {
+    if (saved && saved.email) {
       document.getElementById('loginUsername').value = saved.username || '';
-      document.getElementById('loginEmail').value = saved.email;
-      document.getElementById('loginPassword').value = saved.password;
-      enterAppWithSession(saved.username || 'Jugador', saved.email, saved.password);
+      document.getElementById('loginEmail').value = saved.email || '';
+      document.getElementById('loginPassword').value = saved.password || '';
+      document.getElementById('authSubText').textContent =
+        `Última sesión guardada (${saved.savedAt || 'reciente'}) · Vuelve a iniciar sesión`;
     }
 
     function saveUsername() {
@@ -1982,7 +2029,12 @@ game.addLava(250, 145, 110, 20)`;
     function toggleProfileEditor() { document.getElementById('profileEditor').classList.toggle('open'); }
     function applyAvatar(textOrUrl, isUrl = false, persist = true) {
       currentAvatar = isUrl ? { text: '', url: textOrUrl } : { text: textOrUrl, url: null };
-      [document.getElementById('profilePic'), document.getElementById('homePic'), document.getElementById('navAv')].forEach(el => {
+      [
+        document.getElementById('profilePic'),
+        document.getElementById('homePic'),
+        document.getElementById('navAv'),
+        document.getElementById('chatComposerAv')
+      ].forEach(el => {
         if (!el) return;
         if (isUrl) { el.textContent = ''; el.style.backgroundImage = `url("${textOrUrl}")`; }
         else { el.style.backgroundImage = 'none'; el.textContent = textOrUrl; }
@@ -1999,21 +2051,81 @@ game.addLava(250, 145, 110, 20)`;
     }
     function uploadWallpaper(ev) { const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setWallpaper(r.result, true, true); r.readAsDataURL(f); }
 
+    function getChatHistory() {
+      try {
+        const list = JSON.parse(localStorage.getItem(GLOBAL_CHAT_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch { return []; }
+    }
+    function saveChatMessage(msg) {
+      const list = getChatHistory();
+      list.push(msg);
+      try { localStorage.setItem(GLOBAL_CHAT_KEY, JSON.stringify(list.slice(-120))); } catch {}
+    }
     function renderChatMsg(msg) {
-      const item = document.createElement('div'); item.className = 'chat-item';
-      const av = document.createElement('div'); av.className = 'chat-av';
-      if (msg.avatarUrl) av.style.backgroundImage = `url("${msg.avatarUrl}")`; else av.textContent = msg.avatarText || 'U';
+      const role = roleLabelForEmail(msg.email || '');
+      const item = document.createElement('div');
+      item.className = 'chat-item';
+
+      const av = document.createElement('div');
+      av.className = 'chat-av';
+      if (msg.avatarUrl) av.style.backgroundImage = `url("${msg.avatarUrl}")`;
+      else av.textContent = msg.avatarText || (msg.who || 'U').charAt(0).toUpperCase();
+      av.onclick = () => openCreatorProfile(msg.who, msg.email || '');
+
       const body = document.createElement('div');
-      body.innerHTML = `<div class="chat-who">${esc(msg.who)}</div><div class="chat-txt">${esc(msg.text)}</div>`;
-      item.appendChild(av); item.appendChild(body);
-      pageChatList.appendChild(item); pageChatList.scrollTop = pageChatList.scrollHeight;
+      body.className = 'chat-body';
+      body.innerHTML = `
+        <div class="chat-hdr">
+          <div class="chat-who-wrap">
+            <span class="chat-who">${esc(msg.who)}</span>
+            <span class="chat-role ${role.cls}">${esc(msg.roleText || role.text)}</span>
+          </div>
+          <span class="chat-meta">${esc(msg.time || '')}</span>
+        </div>
+        <div class="chat-meta">${esc(msg.email || 'sin correo')}</div>
+        <div class="chat-txt">${esc(msg.text)}</div>
+      `;
+      body.querySelector('.chat-who')?.addEventListener('click', () => openCreatorProfile(msg.who, msg.email || ''));
+
+      item.appendChild(av);
+      item.appendChild(body);
+      pageChatList.appendChild(item);
+      pageChatList.scrollTop = pageChatList.scrollHeight;
+    }
+    function loadAndRenderChatHistory() {
+      pageChatList.innerHTML = '';
+      getChatHistory().forEach(renderChatMsg);
     }
     function sendPageChat() {
-      const inp = document.getElementById('pageChatInput'); const txt = inp.value.trim(); if (!txt) return;
-      const payload = { who: currentUser, text: txt, avatarText: currentAvatar.text || currentUser.charAt(0).toUpperCase() || 'U', avatarUrl: currentAvatar.url };
-      renderChatMsg(payload); channel?.postMessage(payload); inp.value = '';
+      const inp = document.getElementById('pageChatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const role = roleLabelForEmail(currentEmail);
+      const payload = {
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        who: currentUser,
+        email: currentEmail,
+        roleText: role.text,
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        text: txt,
+        avatarText: currentAvatar.text || currentUser.charAt(0).toUpperCase() || 'U',
+        avatarUrl: currentAvatar.url
+      };
+      saveChatMessage(payload);
+      renderChatMsg(payload);
+      channel?.postMessage(payload);
+      inp.value = '';
     }
-    if (channel) channel.onmessage = ev => ev.data?.text && renderChatMsg(ev.data);
+    if (channel) {
+      channel.onmessage = ev => {
+        const msg = ev.data;
+        if (!msg?.text) return;
+        const exists = getChatHistory().some(m => m.id && m.id === msg.id);
+        if (!exists) saveChatMessage(msg);
+        renderChatMsg(msg);
+      };
+    }
 
     let playLoopId = null;
     const playState = { x: 60, y: 60, score: 0, keys: {}, coins: [] };
@@ -2170,6 +2282,7 @@ game.addLava(250, 145, 110, 20)`;
         const target = btn.dataset.view;
         document.getElementById('view-' + target).classList.add('active');
         if (target === 'yo') { renderGames(); renderSaveSummary(); }
+        if (target === 'chat') { loadAndRenderChatHistory(); }
       };
     });
   </script>
