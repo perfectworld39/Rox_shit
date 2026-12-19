@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -50,7 +51,6 @@
     }
     .app-shell.active { display: block; }
 
-    /* Anuncio Owner rainbow arriba */
     @keyframes ownerRainbowShift {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
@@ -504,7 +504,6 @@
     </nav>
   </div>
 
-  <!-- Panel de Control (Owner: luishefra@gmail.com + Admins delegados sin mensajes globales) -->
   <div class="overlay-modal admin-floating" id="adminModal">
     <div class="admin-card" id="adminCard">
       <div class="admin-drag-hdr" id="adminDragHeader">
@@ -550,7 +549,7 @@
       </div>
 
       <div class="admin-sec">
-        <div class="admin-sec-title">🎮 Control de juegos (nombre, desc, precio, privado, estado, clonar, probar)</div>
+        <div class="admin-sec-title">🎮 Control de juegos</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="mini-btn" type="button" onclick="adminBulkGames('free')">Todos gratis</button>
           <button class="mini-btn" type="button" onclick="adminBulkGames('hide')">Ocultar todos</button>
@@ -571,7 +570,6 @@
     </div>
   </div>
 
-  <!-- Modal Notificaciones -->
   <div class="overlay-modal" id="notifModal">
     <div class="publish-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -585,7 +583,6 @@
     </div>
   </div>
 
-  <!-- Modal Perfil de creador -->
   <div class="overlay-modal" id="creatorModal">
     <div class="publish-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -596,7 +593,6 @@
     </div>
   </div>
 
-  <!-- Modal Buscar amigo (solo usuarios reales registrados) -->
   <div class="overlay-modal" id="friendModal">
     <div class="publish-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -611,7 +607,6 @@
     </div>
   </div>
 
-  <!-- Modal Buscador global (usuarios reales + juegos) -->
   <div class="overlay-modal" id="globalSearchModal">
     <div class="publish-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -626,7 +621,6 @@
     </div>
   </div>
 
-  <!-- Modal Comprar juego con monedas -->
   <div class="overlay-modal" id="buyModal">
     <div class="publish-card">
       <div style="font-weight:900;font-size:16px;margin-bottom:6px;">Comprar juego</div>
@@ -730,13 +724,34 @@
   </div>
 
   <script>
+    // Conexión a Supabase REST API
+    const SUPABASE_URL = 'https://fdgrbylgfzthxvvxirtb.supabase.co/rest/v1';
+    const SUPABASE_ANON_KEY = 'sb_publishable_y539ih7K0p5sGDS0sJkJWA_Q0lTnCVX';
+
+    async function supabaseFetch(tabla, { method = 'GET', query = '', body } = {}) {
+      const res = await fetch(`${SUPABASE_URL}/${tabla}${query}`, {
+        method,
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!res.ok) throw new Error(`Supabase error ${res.status}: ${await res.text()}`);
+      return res.json();
+    }
+
     const MIN_BALANCE = 50;
     const ADMIN_EMAIL = 'luishefra@gmail.com';
     const ALL_GAMES_KEY = 'rox_shit_published_games_v11';
+    const ALL_GAMES_BACKUP_KEY = 'rox_shit_published_games_backup_v1';
     const SAVED_SESSION_KEY = 'rox_shit_saved_session_v1';
     const REAL_USERS_KEY = 'rox_shit_real_users_v1';
     const GLOBAL_ANNOUNCEMENT_KEY = 'rox_shit_global_announcement_v1';
     const DELEGATED_ADMINS_KEY = 'rox_shit_delegated_admins_v1';
+
     let balance = MIN_BALANCE;
     let currentUser = 'Jugador';
     let currentEmail = '';
@@ -862,19 +877,63 @@ game.addLava(250, 145, 110, 20)`;
       if (!accountKey) return;
       try { localStorage.setItem(accountKey, JSON.stringify({ ...loadAccountPrefs(accountKey), ...patch })); } catch {}
     }
-    function loadAllGames() {
-      try {
-        const mainList = JSON.parse(localStorage.getItem(ALL_GAMES_KEY) || '[]');
-        return Array.isArray(mainList) ? mainList : [];
-      } catch { return []; }
+
+    function mergeUniqueGames(...lists) {
+      const map = new Map();
+      for (const list of lists) {
+        if (!Array.isArray(list)) continue;
+        for (const g of list) {
+          if (!g || g.id == null) continue;
+          const key = String(g.id);
+          const existing = map.get(key);
+          if (!existing) {
+            map.set(key, { ...g, published: g.published !== false });
+          } else if (!existing.image && g.image) {
+            map.set(key, { ...existing, image: g.image });
+          }
+        }
+      }
+      return Array.from(map.values());
     }
+
+    function loadAllGames() {
+      let mainList = [];
+      let backupList = [];
+      try {
+        mainList = JSON.parse(localStorage.getItem(ALL_GAMES_KEY) || '[]');
+        if (!Array.isArray(mainList)) mainList = [];
+      } catch { mainList = []; }
+
+      try {
+        backupList = JSON.parse(localStorage.getItem(ALL_GAMES_BACKUP_KEY) || '[]');
+        if (!Array.isArray(backupList)) backupList = [];
+      } catch { backupList = []; }
+
+      return mergeUniqueGames(mainList, backupList);
+    }
+
     function saveAllGames(list) {
-      localStorage.setItem(ALL_GAMES_KEY, JSON.stringify(list));
+      const merged = mergeUniqueGames(list);
+      try {
+        localStorage.setItem(ALL_GAMES_KEY, JSON.stringify(merged));
+      } catch {
+        const lightList = merged.map(g => ({ ...g, image: null }));
+        try { localStorage.setItem(ALL_GAMES_KEY, JSON.stringify(lightList)); } catch {}
+      }
+
+      try {
+        const backupLight = merged.map(g => ({ ...g, image: null }));
+        localStorage.setItem(ALL_GAMES_BACKUP_KEY, JSON.stringify(backupLight));
+      } catch {}
+
       if (accountKey) {
-        const mine = list.filter(g => g.creatorEmail === currentEmail).map(g => ({ ...g, image: null }));
+        const mine = merged
+          .filter(g => g.creatorEmail === currentEmail)
+          .map(g => ({ ...g, image: null }));
         saveAccountPrefs({ myGamesSnapshot: mine });
       }
     }
+
     function getSavedSession() {
       try { return JSON.parse(localStorage.getItem(SAVED_SESSION_KEY) || 'null'); } catch { return null; }
     }
@@ -984,10 +1043,9 @@ game.addLava(250, 145, 110, 20)`;
       if (e.key === GLOBAL_ANNOUNCEMENT_KEY) checkStoredAnnouncement();
       if (e.key === accountKey) refreshBalanceFromStorage();
       if (e.key === DELEGATED_ADMINS_KEY) syncAdminButton();
-      if (e.key === ALL_GAMES_KEY) renderGames();
+      if (e.key === ALL_GAMES_KEY || e.key === ALL_GAMES_BACKUP_KEY) renderGames();
     });
 
-    // Panel de control (Owner: luishefra@gmail.com + Admins delegados sin mensajes globales)
     function setAdminStatus(msg, isErr = false) {
       const el = document.getElementById('adminStatus');
       if (!el) return;
@@ -1185,7 +1243,7 @@ game.addLava(250, 145, 110, 20)`;
       const privSel = document.querySelector(`.adm-game-priv[data-gid="${id}"]`);
       const pubSel = document.querySelector(`.adm-game-pub[data-gid="${id}"]`);
       const list = loadAllGames();
-      const idx = list.findIndex(g => g.id === id);
+      const idx = list.findIndex(g => String(g.id) === String(id));
       if (idx < 0) return;
 
       const newTitle = (titleInp?.value || '').trim() || list[idx].title;
@@ -1204,7 +1262,7 @@ game.addLava(250, 145, 110, 20)`;
     function adminCloneGame(id) {
       if (!isAuthorizedAdmin()) return;
       const list = loadAllGames();
-      const src = list.find(g => g.id === id);
+      const src = list.find(g => String(g.id) === String(id));
       if (!src) return;
       const copy = { ...src, id: Date.now(), title: `${src.title} (Copia)` };
       list.unshift(copy);
@@ -1217,7 +1275,7 @@ game.addLava(250, 145, 110, 20)`;
 
     function adminTestGame(id) {
       if (!isAuthorizedAdmin()) return;
-      const g = loadAllGames().find(x => x.id === id);
+      const g = loadAllGames().find(x => String(x.id) === String(id));
       if (g) openGame(g);
     }
 
@@ -1264,7 +1322,6 @@ game.addLava(250, 145, 110, 20)`;
       setAdminStatus(`Saldos reseteados a 💷 ${MIN_BALANCE}.`);
     }
 
-    // Notificaciones por cuenta
     function getNotifications() {
       const prefs = loadAccountPrefs(accountKey);
       return Array.isArray(prefs.notifications) ? prefs.notifications : [];
@@ -1870,8 +1927,18 @@ game.addLava(250, 145, 110, 20)`;
       });
     }
 
-    function playGameById(id) { const g = loadAllGames().find(x => x.id === id); if (g) handleGameClick(g); }
-    function deleteGame(id) { saveAllGames(loadAllGames().filter(x => x.id !== id)); gamesChannel?.postMessage({ type: 'sync' }); renderGames(); }
+    function playGameById(id) { const g = loadAllGames().find(x => String(x.id) === String(id)); if (g) handleGameClick(g); }
+
+    function deleteGame(id) {
+      const next = loadAllGames().filter(x => String(x.id) !== String(id));
+      try {
+        localStorage.setItem(ALL_GAMES_KEY, JSON.stringify(next));
+        localStorage.setItem(ALL_GAMES_BACKUP_KEY, JSON.stringify(next.map(g => ({ ...g, image: null }))));
+      } catch {}
+      gamesChannel?.postMessage({ type: 'sync' });
+      renderGames();
+    }
+
     if (gamesChannel) gamesChannel.onmessage = () => renderGames();
 
     function refreshUserLabels() {
