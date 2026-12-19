@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>rox.shit</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: #f3f4f6;
+    }
+    .auth-screen.hidden { display: none; }
+    .auth-card {
+      width: 100%; max-width: 390px; background: #fff; border: 1px solid var(--border);
+      border-radius: 18px; padding: 24px; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+    }
+    .brand-title { font-weight: 900; font-size: 20px; letter-spacing: 0.4px; }
+    .auth-sub { font-size: 13px; color: var(--muted); margin: 6px 0 18px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--text); }
+    .field input, .field textarea, .field select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db;
+      background: #f9fafb; color: var(--text); font-size: 13.5px; outline: none;
+    }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap input { padding-right: 42px; }
+    .eye-btn {
+      position: absolute; right: 8px; background: none; border: none; cursor: pointer;
+      font-size: 16px; padding: 4px 6px; color: var(--muted);
+    }
+    .auth-error { color: #dc2626; font-size: 12px; font-weight: 700; min-height: 18px; margin-bottom: 8px; }
+    .auth-submit {
+      width: 100%; padding: 12px; border-radius: 11px; border: none;
+      background: #111827; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+
+    .app-shell {
+      display: none; min-height: 100vh;
+      background-color: #ffffff;
+      background-size: cover; background-position: center; background-attachment: fixed;
+    }
+    .app-shell.active { display: block; }
+
+    /* Anuncio Owner rainbow arriba */
+    @keyframes ownerRainbowShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .global-banner {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%) translateY(-140%);
+      z-index: 95; width: min(94vw, 720px);
+      background: linear-gradient(90deg, #ff2a5f, #ff9900, #ffee00, #00e676, #00b0ff, #7c4dff, #ff2a5f);
+      background-size: 320% 320%;
+      animation: ownerRainbowShift 3.6s ease infinite;
+      color: #090d16; border: 2px solid #ffffff; border-radius: 14px;
+      padding: 12px 16px; box-shadow: 0 16px 38px rgba(2, 6, 23, 0.48);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      opacity: 0; pointer-events: none; transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    .global-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1; pointer-events: auto;
+    }
+    .global-banner-tag {
+      font-size: 11px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+      background: rgba(9, 13, 22, 0.85); color: #fff; padding: 2px 8px; border-radius: 999px; display: inline-block; margin-bottom: 4px;
+    }
+    .global-banner-txt { font-size: 17px; font-weight: 900; line-height: 1.25; word-break: break-word; text-shadow: 0 1px 0 rgba(255,255,255,0.65); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+    }
+    .logo-row { display: flex; align-items: center; gap: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .icon-btn { background: none; border: none; cursor: pointer; position: relative; font-size: 19px; color: var(--text); }
+    .admin-pill-btn {
+      display: none; padding: 6px 10px; border-radius: 999px; border: 1px solid #111827;
+      background: #111827; color: #fff; font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+    .admin-pill-btn.visible { display: inline-flex; align-items: center; gap: 4px; }
+    .balance-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; }
+    .badge-num {
+      position: absolute; top: -5px; right: -7px; background: #2563eb; color: #fff;
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    }
+
+    .home-wrap { max-width: 780px; margin: 0 auto; padding: 18px 14px 92px; }
+    .section-hdr { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+
+    .home-user-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(255, 255, 255, 0.95); margin-bottom: 12px;
+    }
+    .home-user-name { font-size: 15px; font-weight: 900; }
+    .home-user-sub { font-size: 12px; color: var(--muted); }
+
+    .add-friend-box {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(249, 250, 251, 0.95); cursor: pointer; margin-bottom: 14px;
+    }
+    .avatar-ring {
+      width: 56px; height: 56px; border-radius: 50%; background: #e5e7eb;
+      display: grid; place-items: center; font-size: 24px; border: 2px solid #d1d5db; flex: 0 0 auto;
+    }
+    .add-title { font-size: 14px; font-weight: 800; }
+    .add-sub { font-size: 12px; color: var(--muted); }
+
+    .games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .game-card {
+      border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.97); cursor: pointer;
+      box-shadow: 0 6px 16px rgba(17, 24, 39, 0.06);
+    }
+    .game-banner {
+      position: relative; height: 112px; display: flex; align-items: flex-end; justify-content: flex-start;
+      color: #fff; font-weight: 900; font-size: 11px; padding: 8px;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+    .game-banner::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(2,6,23,0.72), rgba(2,6,23,0.05));
+      pointer-events: none;
+    }
+    .game-banner span { position: relative; z-index: 1; }
+    .game-body { padding: 10px 12px; }
+    .game-title { font-size: 14px; font-weight: 800; }
+    .game-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .creator-link { text-decoration: underline; cursor: pointer; font-weight: 700; color: #1f2937; }
+    .game-desc { font-size: 11.5px; color: #374151; margin-top: 4px; }
+
+    .view-card {
+      display: none; margin-top: 14px; padding: 14px;
+      border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .view-card.active { display: block; }
+
+    .chat-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: #f9fafb;
+    }
+    .chat-av {
+      width: 34px; height: 34px; border-radius: 50%; background: #111827; color: #fff;
+      display: grid; place-items: center; font-size: 13px; font-weight: 900;
+      overflow: hidden; background-size: cover; background-position: center; flex: 0 0 auto;
+    }
+    .chat-who { font-size: 12.5px; font-weight: 800; }
+    .chat-txt { font-size: 13px; color: var(--text); word-break: break-word; }
+
+    .profile-trigger {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #f9fafb; cursor: pointer;
+    }
+    .profile-left { display: flex; align-items: center; gap: 12px; }
+    .profile-pic {
+      width: 54px; height: 54px; border-radius: 50%; background: #111827; color: #fff;
+      display: grid; place-items: center; font-weight: 900; font-size: 20px;
+      overflow: hidden; background-size: cover; background-position: center; flex: 0 0 auto;
+    }
+
+    .editor-box {
+      display: none; margin-top: 12px; padding: 12px;
+      border: 1px solid var(--border); border-radius: 12px; background: #f9fafb;
+    }
+    .editor-box.open { display: flex; flex-direction: column; gap: 12px; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .swatch { width: 34px; height: 34px; border-radius: 9px; border: 2px solid #d1d5db; cursor: pointer; }
+    .mini-btn {
+      padding: 7px 11px; border-radius: 9px; border: 1px solid #d1d5db;
+      background: #fff; color: #111827; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .logout-btn {
+      margin-top: 12px; width: 100%; padding: 10px; border-radius: 10px;
+      border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+
+    .save-box {
+      margin-top: 14px; padding: 12px; border: 1px solid var(--border);
+      border-radius: 12px; background: #f9fafb;
+    }
+    .save-line { font-size: 12.5px; color: #374151; margin-top: 5px; }
+    .save-history-item {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: #fff; margin-top: 6px; font-size: 12px;
+    }
+
+    .my-games-box { margin-top: 14px; }
+    .my-game-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: #f9fafb; margin-top: 8px; flex-wrap: wrap;
+    }
+
+    .create-btn {
+      padding: 12px 18px; border-radius: 11px; border: none;
+      background: #111827; color: #fff; font-weight: 900; font-size: 14px; cursor: pointer;
+    }
+
+    .studio-modal {
+      position: fixed; inset: 0; z-index: 65; background: #0b1120; color: #f8fafc;
+      display: none; flex-direction: column;
+    }
+    .studio-modal.open { display: flex; }
+    .studio-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: #1e293b; border-bottom: 1px solid rgba(255,255,255,0.12); flex-wrap: wrap;
+    }
+    .s-btn {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16);
+      background: #334155; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .s-btn.primary { background: #16a34a; border-color: #22c55e; }
+    .s-btn.blue { background: #2563eb; border-color: #60a5fa; }
+    .studio-split { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .script-area {
+      flex: 1; width: 100%; min-height: 220px; background: #020617; color: #86efac;
+      border: none; padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; outline: none; resize: none;
+    }
+    .studio-preview {
+      height: 220px; border-top: 1px solid rgba(255,255,255,0.12); background: #070b14;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .studio-preview-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: #0f172a; font-size: 12px; color: #93c5fd;
+    }
+    .preview-canvas, .preview-frame { flex: 1; width: 100%; height: 100%; border: none; display: block; }
+
+    .publish-modal, .overlay-modal {
+      position: fixed; inset: 0; z-index: 75; background: rgba(2,6,23,0.75);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .publish-modal.open, .overlay-modal.open { display: flex; }
+    .overlay-modal.admin-floating { background: transparent; pointer-events: none; padding: 0; }
+    .publish-card {
+      width: 100%; max-width: 440px; background: #fff; color: var(--text);
+      border-radius: 16px; padding: 20px; max-height: 90vh; overflow-y: auto;
+    }
+    .admin-card {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      width: min(94vw, 620px); background: #0b1120; color: #f8fafc;
+      border: 1px solid rgba(148,163,184,0.28); border-radius: 18px; padding: 20px;
+      max-height: 86vh; overflow-y: auto; pointer-events: auto;
+      box-shadow: 0 22px 54px rgba(2, 6, 23, 0.55);
+    }
+    .admin-drag-hdr {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      cursor: grab; touch-action: none; user-select: none; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148,163,184,0.16);
+    }
+    .admin-drag-hdr:active { cursor: grabbing; }
+    .admin-sec {
+      border: 1px solid rgba(148,163,184,0.2); border-radius: 12px;
+      background: #111827; padding: 12px; margin-top: 12px;
+    }
+    .admin-sec.hidden-sec { display: none; }
+    .admin-sec-title { font-size: 13px; font-weight: 900; color: #93c5fd; margin-bottom: 8px; }
+    .admin-card input, .admin-card select {
+      background: #020617; color: #f8fafc; border-color: #334155;
+    }
+    .admin-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border: 1px solid rgba(148,163,184,0.2); border-radius: 10px;
+      background: #020617; margin-top: 8px; flex-wrap: wrap;
+    }
+    .admin-status { font-size: 12px; font-weight: 800; color: #4ade80; min-height: 18px; margin-top: 8px; }
+
+    .img-preview {
+      width: 100%; height: 128px; border-radius: 10px; border: 1px dashed #cbd5e1;
+      background: #f8fafc; background-size: cover; background-position: center; background-repeat: no-repeat;
+      display: grid; place-items: center; color: var(--muted); font-size: 12px; margin-bottom: 10px;
+    }
+
+    .result-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: #f9fafb; margin-top: 8px; flex-wrap: wrap;
+    }
+
+    .row { display: flex; gap: 6px; }
+    .row input {
+      flex: 1; color: #111827; background: #f9fafb; border: 1px solid #d1d5db;
+      border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    }
+    .row button {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid #d1d5db;
+      background: #111827; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+
+    .play-modal {
+      position: fixed; inset: 0; z-index: 80; background: #070b14; color: #fff;
+      display: none; flex-direction: column;
+    }
+    .play-modal.open { display: flex; }
+    .play-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: #111827; border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .play-canvas { flex: 1; width: 100%; display: block; touch-action: none; }
+    .play-controls { display: flex; justify-content: center; gap: 10px; padding: 12px; background: #111827; }
+    .p-btn {
+      padding: 10px 16px; border-radius: 10px; border: none; background: #1f2937;
+      color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px;
+    }
+    .nav-item {
+      background: none; border: none; display: flex; flex-direction: column; align-items: center;
+      gap: 2px; font-size: 11px; color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .nav-item.active { color: #111827; }
+    .nav-item span.ico { font-size: 18px; }
+    .mini-av {
+      width: 20px; height: 20px; border-radius: 50%; background: #111827;
+      display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800;
+      overflow: hidden; background-size: cover; background-position: center;
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <form class="auth-card" id="loginForm" novalidate>
+      <div class="logo-row" style="margin-bottom:4px;">
+        <span class="brand-title">rox.shit</span>
+      </div>
+      <div class="auth-sub">Iniciar sesión</div>
+
+      <div class="field">
+        <label for="loginUsername">Usuario *</label>
+        <input type="text" id="loginUsername" placeholder="Ej: TuNombre1234" required />
+      </div>
+
+      <div class="field">
+        <label for="loginEmail">Correo electrónico *</label>
+        <input type="email" id="loginEmail" placeholder="tu@correo.com" required />
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">Contraseña *</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPassword" placeholder="Escribe tu contraseña" required />
+          <button type="button" class="eye-btn" id="toggleEye" title="Mostrar/ocultar contraseña">👁️</button>
+        </div>
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+      <button class="auth-submit" type="submit">Iniciar sesión</button>
+    </form>
+  </section>
+
+  <div class="app-shell" id="appShell">
+    <div class="global-banner" id="globalBanner">
+      <div>
+        <span class="global-banner-tag" id="globalBannerTag">Owner · Jugador</span>
+        <div class="global-banner-txt" id="globalBannerText"></div>
+      </div>
+      <button class="mini-btn" type="button" onclick="hideGlobalBanner()">✕</button>
+    </div>
+
+    <header class="topbar">
+      <div class="logo-row">
+        <span class="brand-title" style="font-size:16px;">rox.shit</span>
+      </div>
+      <div class="top-actions">
+        <button class="admin-pill-btn" id="adminPanelBtn" type="button" onclick="openAdminPanel()">🛡️ Panel</button>
+        <button class="icon-btn" title="Buscar usuarios o juegos" onclick="openGlobalSearch()">🔍</button>
+        <div class="balance-pill" title="Saldo">💷 <span id="balanceVal">50</span></div>
+        <button class="icon-btn" title="Notificaciones" onclick="openNotifications()">🔔<span class="badge-num" id="notifBadge">0</span></button>
+      </div>
+    </header>
+
+    <main class="home-wrap">
+      <section class="view-card active" id="view-inicio">
+        <div class="section-hdr">Inicio</div>
+
+        <div class="home-user-card">
+          <div class="profile-pic" id="homePic">U</div>
+          <div>
+            <div class="home-user-name" id="homeUsername">Jugador</div>
+            <div class="home-user-sub" id="homeUserMeta">Sesión guardada · Fondo privado</div>
+          </div>
+        </div>
+
+        <div class="add-friend-box" onclick="openFriendSearch()">
+          <div class="avatar-ring">👤+</div>
+          <div>
+            <div class="add-title">Añadir amigo</div>
+            <div class="add-sub" id="friendCount">0 amigos añadidos</div>
+          </div>
+        </div>
+
+        <div class="section-hdr">Juegos publicados</div>
+        <div class="games-grid" id="gamesGrid"></div>
+      </section>
+
+      <section class="view-card" id="view-chat">
+        <div class="section-hdr">Chat global</div>
+        <div class="row" style="margin-bottom:10px;">
+          <input type="text" id="pageChatInput" placeholder="Escribe hola..." />
+          <button onclick="sendPageChat()">Enviar</button>
+        </div>
+        <div id="pageChatList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <section class="view-card" id="view-yo">
+        <div class="section-hdr">Yo</div>
+        <div class="profile-trigger" onclick="toggleProfileEditor()">
+          <div class="profile-left">
+            <div class="profile-pic" id="profilePic">U</div>
+            <div>
+              <div style="font-size:15px;font-weight:900;">Perfil</div>
+              <div style="font-size:12px;color:var(--muted);" id="profileMeta">Jugador</div>
+            </div>
+          </div>
+          <span style="font-size:12px;font-weight:800;color:var(--muted);">Editar ›</span>
+        </div>
+
+        <div class="editor-box" id="profileEditor">
+          <div class="field" style="margin-bottom:0;">
+            <label for="editUsername">Cambiar nombre de usuario</label>
+            <div class="row">
+              <input type="text" id="editUsername" placeholder="Ej: TuNombre1234" />
+              <button type="button" onclick="saveUsername()">Guardar</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Cambiar perfil</div>
+            <div class="preset-row">
+              <button class="mini-btn" onclick="setAvatarPreset('U')">U</button>
+              <button class="mini-btn" onclick="setAvatarPreset('😎')">😎</button>
+              <button class="mini-btn" onclick="setAvatarPreset('🔥')">🔥</button>
+              <label class="mini-btn">
+                Subir foto
+                <input type="file" accept="image/*" hidden onchange="uploadAvatar(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Fondo de inicio (solo para tu cuenta)</div>
+            <div class="preset-row">
+              <button class="swatch" style="background:#ffffff;" onclick="setWallpaper('#ffffff', false)"></button>
+              <button class="swatch" style="background:linear-gradient(135deg,#0ea5e9,#22c55e);" onclick="setWallpaper('linear-gradient(135deg,#0ea5e9,#22c55e)', true)"></button>
+              <button class="swatch" style="background:linear-gradient(135deg,#111827,#4f46e5);" onclick="setWallpaper('linear-gradient(135deg,#111827,#4f46e5)', true)"></button>
+              <button class="swatch" style="background:linear-gradient(135deg,#f59e0b,#ef4444);" onclick="setWallpaper('linear-gradient(135deg,#f59e0b,#ef4444)', true)"></button>
+              <label class="mini-btn">
+                Subir fondo
+                <input type="file" accept="image/*" hidden onchange="uploadWallpaper(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="save-box" id="saveProgressBox">
+          <div style="font-size:14px;font-weight:900;">Progreso y guardado</div>
+          <div id="saveSummary"></div>
+        </div>
+
+        <button class="logout-btn" type="button" onclick="logoutSession()">Cerrar sesión</button>
+
+        <div class="my-games-box">
+          <div class="section-hdr" style="margin-top:4px;">Tus juegos</div>
+          <div id="myGamesList"></div>
+        </div>
+      </section>
+
+      <section class="view-card" id="view-mas">
+        <div class="section-hdr">Más</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+          Crea un juego con HTML, JS o Lua/Luau en <strong>RoRox.shit Studio</strong>.
+        </div>
+        <button class="create-btn" onclick="openStudio()">Crear</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="inicio"><span class="ico">🏠</span>Inicio</button>
+      <button class="nav-item" data-view="chat"><span class="ico">💬</span>Chat</button>
+      <button class="nav-item" data-view="yo"><span class="mini-av" id="navAv">U</span>Yo</button>
+      <button class="nav-item" data-view="mas"><span class="ico">•••</span>Más</button>
+    </nav>
+  </div>
+
+  <!-- Panel de Control (Owner: luishefra@gmail.com + Admins delegados sin mensajes globales) -->
+  <div class="overlay-modal admin-floating" id="adminModal">
+    <div class="admin-card" id="adminCard">
+      <div class="admin-drag-hdr" id="adminDragHeader">
+        <div>
+          <div style="font-weight:900;font-size:17px;">🛡️ Panel de Control (Arrastrable)</div>
+          <div style="font-size:11.5px;color:#94a3b8;" id="adminRoleLabel">Autorizado: luishefra@gmail.com</div>
+        </div>
+        <button class="mini-btn" type="button" onclick="closeAdminPanel()">Cerrar</button>
+      </div>
+
+      <div class="admin-sec" id="adminGlobalSecBox">
+        <div class="admin-sec-title">📢 Owner (con sonido tuut)</div>
+        <div class="row">
+          <input type="text" id="adminGlobalMsg" placeholder="Escribe un anuncio para todos..." />
+          <input type="number" id="adminGlobalSec" min="2" max="60" value="8" style="max-width:74px;" title="Segundos" />
+          <button type="button" onclick="adminBroadcastMessage()">Enviar</button>
+        </div>
+      </div>
+
+      <div class="admin-sec" id="adminGrantSecBox">
+        <div class="admin-sec-title">👑 Dar admin (sin poder escribir mensajes globales)</div>
+        <div class="row">
+          <select id="adminGrantSelect" style="flex:1;padding:8px 10px;border-radius:8px;font-size:12px;"></select>
+          <button type="button" onclick="adminGrantAdmin()">Dar admin</button>
+        </div>
+      </div>
+
+      <div class="admin-sec">
+        <div class="admin-sec-title">💷 Economía y usuarios reales</div>
+        <div class="row" style="margin-bottom:8px;flex-wrap:wrap;">
+          <input type="number" id="adminSelfCoins" value="500" placeholder="Mis monedas" />
+          <button type="button" onclick="adminGiveSelfCoins()">Generarme 💷</button>
+          <input type="number" id="adminAllCoins" value="100" placeholder="A todos" />
+          <button type="button" onclick="adminGiveAllCoins()">Dar a todos</button>
+        </div>
+        <div class="row">
+          <input type="text" id="adminTargetUser" list="adminRealUsersList" placeholder="Buscar user real o correo..." />
+          <datalist id="adminRealUsersList"></datalist>
+          <input type="number" id="adminTargetCoins" value="250" style="max-width:96px;" placeholder="Monto" />
+          <button type="button" onclick="adminGiveUserCoins()">Dar a user</button>
+        </div>
+        <div id="adminUsersList" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="admin-sec">
+        <div class="admin-sec-title">🎮 Control de juegos (nombre, desc, precio, privado, estado, clonar, probar)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="mini-btn" type="button" onclick="adminBulkGames('free')">Todos gratis</button>
+          <button class="mini-btn" type="button" onclick="adminBulkGames('hide')">Ocultar todos</button>
+          <button class="mini-btn" type="button" onclick="adminBulkGames('show')">Publicar todos</button>
+        </div>
+        <div id="adminGamesList"></div>
+      </div>
+
+      <div class="admin-sec">
+        <div class="admin-sec-title">⚙️ Acciones rápidas</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="mini-btn" type="button" onclick="adminClearChat()">Limpiar chat global</button>
+          <button class="mini-btn" type="button" onclick="adminResetAllBalances()">Resetear saldos a 50</button>
+        </div>
+      </div>
+
+      <div class="admin-status" id="adminStatus"></div>
+    </div>
+  </div>
+
+  <!-- Modal Notificaciones -->
+  <div class="overlay-modal" id="notifModal">
+    <div class="publish-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:16px;">Notificaciones</div>
+        <div style="display:flex;gap:6px;">
+          <button class="mini-btn" onclick="clearNotifications()">Limpiar</button>
+          <button class="mini-btn" onclick="closeNotifications()">Cerrar</button>
+        </div>
+      </div>
+      <div id="notifList"></div>
+    </div>
+  </div>
+
+  <!-- Modal Perfil de creador -->
+  <div class="overlay-modal" id="creatorModal">
+    <div class="publish-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:16px;" id="creatorModalTitle">Perfil</div>
+        <button class="mini-btn" onclick="closeCreatorModal()">Cerrar</button>
+      </div>
+      <div id="creatorModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Buscar amigo (solo usuarios reales registrados) -->
+  <div class="overlay-modal" id="friendModal">
+    <div class="publish-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:16px;">Añadir amigo</div>
+        <button class="mini-btn" onclick="closeFriendSearch()">Cerrar</button>
+      </div>
+      <div class="row">
+        <input type="text" id="friendSearchInput" placeholder="Buscar usuario real..." oninput="renderFriendResults()" />
+        <button type="button" onclick="renderFriendResults()">🔍</button>
+      </div>
+      <div id="friendResults" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal Buscador global (usuarios reales + juegos) -->
+  <div class="overlay-modal" id="globalSearchModal">
+    <div class="publish-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;font-size:16px;">Buscar usuarios o juegos</div>
+        <button class="mini-btn" onclick="closeGlobalSearch()">Cerrar</button>
+      </div>
+      <div class="row">
+        <input type="text" id="globalSearchInput" placeholder="Escribe un usuario o juego..." oninput="renderGlobalSearch()" />
+        <button type="button" onclick="renderGlobalSearch()">🔍</button>
+      </div>
+      <div id="globalSearchResults" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal Comprar juego con monedas -->
+  <div class="overlay-modal" id="buyModal">
+    <div class="publish-card">
+      <div style="font-weight:900;font-size:16px;margin-bottom:6px;">Comprar juego</div>
+      <div id="buyText" style="font-size:14px;color:#111827;font-weight:700;margin-bottom:6px;"></div>
+      <div id="buySubText" style="font-size:12.5px;color:var(--muted);margin-bottom:12px;"></div>
+      <div id="buyError" style="color:#dc2626;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="auth-submit" type="button" id="confirmBuyBtn">Sí, comprar</button>
+        <button class="mini-btn" style="padding:12px 16px;font-size:13px;" type="button" onclick="closeBuyModal()">No</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-modal" id="studioModal">
+    <div class="studio-top">
+      <div style="font-weight:900;font-size:14px;">RoRox.shit Studio <span style="color:#86efac;">· HTML / JS / Lua</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="s-btn blue" onclick="compileAndPreview(true)">▶ Generar y Probar</button>
+        <button class="s-btn primary" onclick="openPublishModal()">Crear</button>
+        <button class="s-btn" onclick="closeStudio()">Salir</button>
+      </div>
+    </div>
+
+    <div class="studio-split">
+      <textarea class="script-area" id="studioScript" spellcheck="false"></textarea>
+      <div class="studio-preview">
+        <div class="studio-preview-bar">
+          <span id="scriptStatus">Script listo</span>
+          <button class="s-btn" style="padding:4px 8px;font-size:11px;" onclick="loadExampleScript()">Plantilla</button>
+        </div>
+        <canvas class="preview-canvas" id="previewCanvas"></canvas>
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-same-origin" style="display:none;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="publish-modal" id="publishModal">
+    <div class="publish-card">
+      <div style="font-weight:900;font-size:17px;margin-bottom:12px;">Configurar y crear juego</div>
+
+      <div class="field">
+        <label for="pubName">Nombre del juego *</label>
+        <input type="text" id="pubName" placeholder="Ej: Vice Sun 3D" />
+      </div>
+
+      <div class="field">
+        <label>Imagen del juego (opcional)</label>
+        <div class="img-preview" id="pubImgPreview">Sin imagen</div>
+        <input type="file" accept="image/*" id="pubImgFile" onchange="handlePubImage(event)" />
+      </div>
+
+      <div class="field">
+        <label for="pubDesc">Descripción (opcional)</label>
+        <textarea id="pubDesc" rows="2" placeholder="Describe tu juego..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="pubPrivate">¿Crear servidor privado?</label>
+        <select id="pubPrivate">
+          <option value="no">No</option>
+          <option value="yes">Sí</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="pubPaid">¿Con dinero?</label>
+        <select id="pubPaid" onchange="togglePriceField()">
+          <option value="no">No</option>
+          <option value="yes">Sí</option>
+        </select>
+      </div>
+
+      <div class="field" id="pubPriceField" style="display:none;">
+        <label for="pubPrice">¿Cuánto quieres que cueste? (💷)</label>
+        <input type="number" id="pubPrice" min="1" value="10" />
+      </div>
+
+      <div id="pubError" style="color:#dc2626;font-size:12px;font-weight:700;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="auth-submit" type="button" onclick="confirmCreateGame()">Publicar juego</button>
+        <button class="mini-btn" type="button" onclick="closePublishModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="play-modal" id="playModal">
+    <div class="play-top">
+      <div>
+        <strong id="playTitle">Juego</strong>
+        <small id="playMeta" style="color:#94a3b8;margin-left:8px;"></small>
+      </div>
+      <button class="p-btn" onclick="closePlayModal()">Salir</button>
+    </div>
+    <canvas class="play-canvas" id="playCanvas"></canvas>
+    <div class="play-controls">
+      <button class="p-btn" data-dir="left">◀</button>
+      <button class="p-btn" data-dir="up">▲</button>
+      <button class="p-btn" data-dir="down">▼</button>
+      <button class="p-btn" data-dir="right">▶</button>
+    </div>
+  </div>
+
+  <script>
+    const MIN_BALANCE = 50;
+    const ADMIN_EMAIL = 'luishefra@gmail.com';
+    const ALL_GAMES_KEY = 'rox_shit_published_games_v11';
+    const SAVED_SESSION_KEY = 'rox_shit_saved_session_v1';
+    const REAL_USERS_KEY = 'rox_shit_real_users_v1';
+    const GLOBAL_ANNOUNCEMENT_KEY = 'rox_shit_global_announcement_v1';
+    const DELEGATED_ADMINS_KEY = 'rox_shit_delegated_admins_v1';
+    let balance = MIN_BALANCE;
+    let currentUser = 'Jugador';
+    let currentEmail = '';
+    let accountKey = '';
+    let currentAvatar = { text: 'U', url: null };
+    let pubImageData = null;
+    let activeGameSession = null;
+    let pendingBuyGame = null;
+    let bannerTimer = null;
+
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('rox_shit_chat_only') : null;
+    const gamesChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('rox_shit_games_feed') : null;
+    const adminChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('rox_shit_admin_bus') : null;
+    const pageChatList = document.getElementById('pageChatList');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const normEmail = e => String(e || '').trim().toLowerCase();
+    const isOwnerAdmin = () => normEmail(currentEmail) === ADMIN_EMAIL;
+
+    function getDelegatedAdmins() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELEGATED_ADMINS_KEY) || '[]');
+        return Array.isArray(arr) ? arr.map(normEmail) : [];
+      } catch { return []; }
+    }
+    function saveDelegatedAdmins(list) {
+      const clean = [...new Set(list.map(normEmail).filter(Boolean).filter(e => e !== ADMIN_EMAIL))];
+      try { localStorage.setItem(DELEGATED_ADMINS_KEY, JSON.stringify(clean)); } catch {}
+    }
+    const isDelegatedAdmin = () => getDelegatedAdmins().includes(normEmail(currentEmail));
+    const isAuthorizedAdmin = () => isOwnerAdmin() || isDelegatedAdmin();
+
+    function playGlobalSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const comp = ctx.createDynamicsCompressor();
+        comp.connect(ctx.destination);
+
+        const playTone = (freq, start, dur) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + start);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + start + dur);
+          gain.gain.setValueAtTime(0.001, now + start);
+          gain.gain.linearRampToValueAtTime(0.38, now + start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(comp);
+          osc.start(now + start);
+          osc.stop(now + start + dur + 0.02);
+        };
+        playTone(580, 0, 0.16);
+        playTone(760, 0.13, 0.22);
+      } catch {}
+    }
+
+    (function initDraggableAdmin() {
+      const card = document.getElementById('adminCard');
+      const handle = document.getElementById('adminDragHeader');
+      if (!card || !handle) return;
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      handle.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        const rect = card.getBoundingClientRect();
+        card.style.transform = 'none';
+        card.style.left = rect.left + 'px';
+        card.style.top = rect.top + 'px';
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragging = true;
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const maxLeft = Math.max(8, window.innerWidth - card.offsetWidth - 8);
+        const maxTop = Math.max(8, window.innerHeight - card.offsetHeight - 8);
+        card.style.left = Math.min(maxLeft, Math.max(8, origLeft + dx)) + 'px';
+        card.style.top = Math.min(maxTop, Math.max(8, origTop + dy)) + 'px';
+      });
+
+      const stopDrag = () => { dragging = false; };
+      handle.addEventListener('pointerup', stopDrag);
+      handle.addEventListener('pointercancel', stopDrag);
+    })();
+
+    document.getElementById('toggleEye').onclick = () => {
+      const inp = document.getElementById('loginPassword');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+
+    const DEFAULT_SCRIPT = `-- HTML completo, JS o Lua/Luau
+game.speed = 7
+game.playerColor = "#38bdf8"
+game.bgColor = "#070b14"
+game.setSpawn(60, 60)
+game.addBlock(120, 110, 110, 22)
+game.addCoin(175, 78)
+game.addLava(250, 145, 110, 20)`;
+
+    document.getElementById('studioScript').value = DEFAULT_SCRIPT;
+    function loadExampleScript() {
+      document.getElementById('studioScript').value = DEFAULT_SCRIPT;
+      compileAndPreview(false);
+    }
+
+    function accountKeyForEmail(email) {
+      return 'rox_shit_private_' + encodeURIComponent(normEmail(email));
+    }
+    function loadAccountPrefs(key) {
+      if (!key) return {};
+      try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+    }
+    function saveAccountPrefs(patch) {
+      if (!accountKey) return;
+      try { localStorage.setItem(accountKey, JSON.stringify({ ...loadAccountPrefs(accountKey), ...patch })); } catch {}
+    }
+    function loadAllGames() {
+      try {
+        const mainList = JSON.parse(localStorage.getItem(ALL_GAMES_KEY) || '[]');
+        return Array.isArray(mainList) ? mainList : [];
+      } catch { return []; }
+    }
+    function saveAllGames(list) {
+      localStorage.setItem(ALL_GAMES_KEY, JSON.stringify(list));
+      if (accountKey) {
+        const mine = list.filter(g => g.creatorEmail === currentEmail).map(g => ({ ...g, image: null }));
+        saveAccountPrefs({ myGamesSnapshot: mine });
+      }
+    }
+    function getSavedSession() {
+      try { return JSON.parse(localStorage.getItem(SAVED_SESSION_KEY) || 'null'); } catch { return null; }
+    }
+    function saveSession(username, email, password) {
+      try { localStorage.setItem(SAVED_SESSION_KEY, JSON.stringify({ username, email, password })); } catch {}
+    }
+    function logoutSession() {
+      saveAccountPrefs({
+        username: currentUser,
+        balance,
+        friends: getFriends(),
+        purchasedGames: getPurchasedGames()
+      });
+      try { localStorage.removeItem(SAVED_SESSION_KEY); } catch {}
+      document.getElementById('appShell').classList.remove('active');
+      document.getElementById('authScreen').classList.remove('hidden');
+      syncAdminButton();
+    }
+
+    function registerRealUser(username, email) {
+      const cleanEmail = normEmail(email);
+      let users = [];
+      try { users = JSON.parse(localStorage.getItem(REAL_USERS_KEY) || '[]'); } catch { users = []; }
+      const idx = users.findIndex(u => normEmail(u.email) === cleanEmail);
+      const entry = { username, email: cleanEmail, updatedAt: Date.now() };
+      if (idx >= 0) users[idx] = entry;
+      else users.push(entry);
+      try { localStorage.setItem(REAL_USERS_KEY, JSON.stringify(users)); } catch {}
+    }
+    function getRealUsers() {
+      try { return JSON.parse(localStorage.getItem(REAL_USERS_KEY) || '[]'); } catch { return []; }
+    }
+
+    function syncAdminButton() {
+      const btn = document.getElementById('adminPanelBtn');
+      if (!btn) return;
+      btn.classList.toggle('visible', isAuthorizedAdmin());
+      const roleLbl = document.getElementById('adminRoleLabel');
+      const globalBox = document.getElementById('adminGlobalSecBox');
+      const grantBox = document.getElementById('adminGrantSecBox');
+      if (isOwnerAdmin()) {
+        if (roleLbl) roleLbl.textContent = 'Owner: luishefra@gmail.com';
+        globalBox?.classList.remove('hidden-sec');
+        grantBox?.classList.remove('hidden-sec');
+      } else {
+        if (roleLbl) roleLbl.textContent = 'Admin delegado (sin mensajes globales)';
+        globalBox?.classList.add('hidden-sec');
+        grantBox?.classList.add('hidden-sec');
+      }
+    }
+
+    function showGlobalBanner(text, seconds = 8, withSound = true, ownerName = 'Owner') {
+      if (!text) return;
+      const banner = document.getElementById('globalBanner');
+      const tagEl = document.getElementById('globalBannerTag');
+      const txtEl = document.getElementById('globalBannerText');
+      if (tagEl) tagEl.textContent = `Owner · ${ownerName || currentUser}`;
+      txtEl.textContent = String(text);
+      banner.classList.add('show');
+      if (withSound) playGlobalSound();
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => hideGlobalBanner(), Math.max(2, Number(seconds) || 8) * 1000);
+    }
+    function hideGlobalBanner() {
+      document.getElementById('globalBanner')?.classList.remove('show');
+    }
+    function checkStoredAnnouncement() {
+      try {
+        const ann = JSON.parse(localStorage.getItem(GLOBAL_ANNOUNCEMENT_KEY) || 'null');
+        if (ann && ann.expiresAt > Date.now() && ann.text) {
+          const left = Math.max(2, Math.ceil((ann.expiresAt - Date.now()) / 1000));
+          showGlobalBanner(ann.text, left, false, ann.ownerName || 'Owner');
+        }
+      } catch {}
+    }
+
+    function refreshBalanceFromStorage() {
+      if (!accountKey) return;
+      const prefs = loadAccountPrefs(accountKey);
+      const savedBal = Number(prefs.balance);
+      if (Number.isFinite(savedBal)) {
+        balance = savedBal;
+        document.getElementById('balanceVal').textContent = balance;
+        renderSaveSummary();
+      }
+    }
+
+    if (adminChannel) {
+      adminChannel.onmessage = ev => {
+        const data = ev.data || {};
+        if (data.type === 'announcement' && data.text) {
+          showGlobalBanner(data.text, data.seconds || 8, true, data.ownerName || 'Owner');
+        } else if (data.type === 'balance_sync') {
+          if (!data.targetEmail || normEmail(data.targetEmail) === normEmail(currentEmail)) {
+            refreshBalanceFromStorage();
+          }
+        } else if (data.type === 'admin_sync') {
+          syncAdminButton();
+          if (document.getElementById('adminModal').classList.contains('open')) renderAdminPanelData();
+        } else if (data.type === 'clear_chat') {
+          pageChatList.innerHTML = '';
+        }
+      };
+    }
+
+    window.addEventListener('storage', e => {
+      if (e.key === GLOBAL_ANNOUNCEMENT_KEY) checkStoredAnnouncement();
+      if (e.key === accountKey) refreshBalanceFromStorage();
+      if (e.key === DELEGATED_ADMINS_KEY) syncAdminButton();
+      if (e.key === ALL_GAMES_KEY) renderGames();
+    });
+
+    // Panel de control (Owner: luishefra@gmail.com + Admins delegados sin mensajes globales)
+    function setAdminStatus(msg, isErr = false) {
+      const el = document.getElementById('adminStatus');
+      if (!el) return;
+      el.style.color = isErr ? '#f87171' : '#4ade80';
+      el.textContent = msg;
+    }
+
+    function openAdminPanel() {
+      if (!isAuthorizedAdmin()) return;
+      syncAdminButton();
+      renderAdminPanelData();
+      setAdminStatus('');
+      document.getElementById('adminModal').classList.add('open');
+    }
+    function closeAdminPanel() {
+      document.getElementById('adminModal').classList.remove('open');
+    }
+
+    function renderAdminPanelData() {
+      const users = getRealUsers();
+      const delegated = getDelegatedAdmins();
+
+      const grantSel = document.getElementById('adminGrantSelect');
+      const candidates = users.filter(u => normEmail(u.email) !== ADMIN_EMAIL);
+      grantSel.innerHTML = candidates.length
+        ? candidates.map(u => `<option value="${esc(u.email)}">${esc(u.username)} (${esc(u.email)})${delegated.includes(normEmail(u.email)) ? ' · ADMIN' : ''}</option>`).join('')
+        : '<option value="">No hay otros usuarios reales</option>';
+
+      const dl = document.getElementById('adminRealUsersList');
+      dl.innerHTML = users.map(u => `<option value="${esc(u.username)}"></option><option value="${esc(u.email)}"></option>`).join('');
+
+      const uBox = document.getElementById('adminUsersList');
+      uBox.innerHTML = users.length ? '' : '<div style="font-size:12px;color:#94a3b8;">No hay usuarios registrados todavía.</div>';
+      users.forEach(u => {
+        const cleanE = normEmail(u.email);
+        const isOwner = cleanE === ADMIN_EMAIL;
+        const isDel = delegated.includes(cleanE);
+        const prefs = loadAccountPrefs(accountKeyForEmail(cleanE));
+        const bal = Number.isFinite(Number(prefs.balance)) ? Number(prefs.balance) : MIN_BALANCE;
+        const row = document.createElement('div');
+        row.className = 'admin-row';
+        row.innerHTML = `
+          <div>
+            <div style="font-size:12.5px;font-weight:800;">${esc(u.username)} ${isOwner ? '· OWNER' : (isDel ? '· ADMIN' : '')}</div>
+            <div style="font-size:11px;color:#94a3b8;">${esc(cleanE)} · Saldo: 💷 ${bal}</div>
+          </div>`;
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+        const btn = document.createElement('button');
+        btn.className = 'mini-btn';
+        btn.textContent = 'Seleccionar';
+        btn.onclick = () => { document.getElementById('adminTargetUser').value = u.username; };
+        actions.appendChild(btn);
+
+        if (isOwnerAdmin() && !isOwner) {
+          const btnAdm = document.createElement('button');
+          btnAdm.className = 'mini-btn';
+          btnAdm.textContent = isDel ? 'Quitar admin' : 'Dar admin';
+          btnAdm.onclick = () => isDel ? adminRevokeAdmin(cleanE) : adminGrantAdmin(cleanE);
+          actions.appendChild(btnAdm);
+        }
+        row.appendChild(actions);
+        uBox.appendChild(row);
+      });
+
+      const games = loadAllGames();
+      const gBox = document.getElementById('adminGamesList');
+      gBox.innerHTML = games.length ? '' : '<div style="font-size:12px;color:#94a3b8;">No hay juegos publicados.</div>';
+      games.forEach(g => {
+        const row = document.createElement('div');
+        row.className = 'admin-row';
+        row.innerHTML = `
+          <div style="flex:1;min-width:175px;">
+            <input type="text" value="${esc(g.title)}" data-gid="${g.id}" class="adm-game-title" style="padding:6px 8px;font-size:12px;margin-bottom:4px;" />
+            <input type="text" value="${esc(g.desc || '')}" data-gid="${g.id}" class="adm-game-desc" placeholder="Descripción..." style="padding:5px 8px;font-size:11.5px;" />
+          </div>
+          <input type="number" min="0" value="${Number(g.price) || 0}" data-gid="${g.id}" class="adm-game-price" style="width:74px;padding:6px 8px;font-size:12px;" title="Precio" />
+          <select data-gid="${g.id}" class="adm-game-priv" style="width:92px;padding:6px;font-size:12px;">
+            <option value="no" ${!g.privateServer ? 'selected' : ''}>Público</option>
+            <option value="yes" ${g.privateServer ? 'selected' : ''}>Privado</option>
+          </select>
+          <select data-gid="${g.id}" class="adm-game-pub" style="width:92px;padding:6px;font-size:12px;">
+            <option value="yes" ${g.published !== false ? 'selected' : ''}>Visible</option>
+            <option value="no" ${g.published === false ? 'selected' : ''}>Oculto</option>
+          </select>
+          <button class="mini-btn" type="button" onclick="adminSaveGame(${g.id})">Guardar</button>
+          <button class="mini-btn" type="button" onclick="adminCloneGame(${g.id})">Clonar</button>
+          <button class="mini-btn" type="button" onclick="adminTestGame(${g.id})">Probar</button>
+          <button class="mini-btn" type="button" onclick="adminDeleteGame(${g.id})">Borrar</button>
+        `;
+        gBox.appendChild(row);
+      });
+    }
+
+    function adminGrantAdmin(explicitEmail = '') {
+      if (!isOwnerAdmin()) { setAdminStatus('Solo el Owner puede dar admin.', true); return; }
+      const targetEmail = normEmail(explicitEmail || document.getElementById('adminGrantSelect').value);
+      if (!targetEmail || targetEmail === ADMIN_EMAIL) { setAdminStatus('Elige un usuario válido.', true); return; }
+      const next = [...getDelegatedAdmins(), targetEmail];
+      saveDelegatedAdmins(next);
+      addNotificationForEmail(targetEmail, 'admin', 'Te dieron acceso al Panel de Control (sin mensajes globales).');
+      adminChannel?.postMessage({ type: 'admin_sync' });
+      renderAdminPanelData();
+      setAdminStatus(`Admin otorgado a ${targetEmail} (sin permiso de mensajes globales).`);
+    }
+
+    function adminRevokeAdmin(targetEmail) {
+      if (!isOwnerAdmin()) { setAdminStatus('Solo el Owner puede quitar admin.', true); return; }
+      const clean = normEmail(targetEmail);
+      const next = getDelegatedAdmins().filter(e => e !== clean);
+      saveDelegatedAdmins(next);
+      adminChannel?.postMessage({ type: 'admin_sync' });
+      renderAdminPanelData();
+      setAdminStatus(`Admin quitado a ${clean}.`);
+    }
+
+    function adminBroadcastMessage() {
+      if (!isOwnerAdmin()) { setAdminStatus('Solo el Owner puede enviar mensajes globales.', true); return; }
+      const text = document.getElementById('adminGlobalMsg').value.trim();
+      const seconds = Math.max(2, Math.min(60, Number(document.getElementById('adminGlobalSec').value) || 8));
+      if (!text) { setAdminStatus('Escribe un mensaje.', true); return; }
+      const ownerName = currentUser || 'Owner';
+      const payload = { text, ownerName, expiresAt: Date.now() + seconds * 1000 };
+      try { localStorage.setItem(GLOBAL_ANNOUNCEMENT_KEY, JSON.stringify(payload)); } catch {}
+      showGlobalBanner(text, seconds, true, ownerName);
+      adminChannel?.postMessage({ type: 'announcement', text, seconds, ownerName });
+      setAdminStatus(`Owner · ${ownerName} enviado (${seconds}s) con tuut.`);
+    }
+
+    function adminGiveSelfCoins() {
+      if (!isAuthorizedAdmin()) return;
+      const amt = Number(document.getElementById('adminSelfCoins').value) || 0;
+      balance = Math.max(0, balance + amt);
+      document.getElementById('balanceVal').textContent = balance;
+      saveAccountPrefs({ balance });
+      renderSaveSummary();
+      setAdminStatus(`Te agregaste 💷 ${amt}. Saldo actual: 💷 ${balance}.`);
+    }
+
+    function adminGiveAllCoins() {
+      if (!isAuthorizedAdmin()) return;
+      const amt = Number(document.getElementById('adminAllCoins').value) || 0;
+      const users = getRealUsers();
+      users.forEach(u => {
+        const key = accountKeyForEmail(u.email);
+        const prefs = loadAccountPrefs(key);
+        const cur = Number.isFinite(Number(prefs.balance)) ? Number(prefs.balance) : MIN_BALANCE;
+        const nextBal = Math.max(0, cur + amt);
+        try { localStorage.setItem(key, JSON.stringify({ ...prefs, balance: nextBal })); } catch {}
+        addNotificationForEmail(u.email, 'admin', `El administrador te envió 💷 ${amt}.`);
+      });
+      refreshBalanceFromStorage();
+      adminChannel?.postMessage({ type: 'balance_sync' });
+      renderAdminPanelData();
+      setAdminStatus(`Se enviaron 💷 ${amt} a ${users.length} usuario(s) reales.`);
+    }
+
+    function findRealUserByQuery(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return null;
+      const users = getRealUsers();
+      return (
+        users.find(u => normEmail(u.email) === q) ||
+        users.find(u => String(u.username || '').toLowerCase() === q) ||
+        users.find(u => String(u.username || '').toLowerCase().includes(q) || normEmail(u.email).includes(q)) ||
+        null
+      );
+    }
+
+    function adminGiveUserCoins() {
+      if (!isAuthorizedAdmin()) return;
+      const query = document.getElementById('adminTargetUser').value;
+      const amt = Number(document.getElementById('adminTargetCoins').value) || 0;
+      const target = findRealUserByQuery(query);
+      if (!target) { setAdminStatus('No se encontró ese usuario real.', true); return; }
+
+      const key = accountKeyForEmail(target.email);
+      const prefs = loadAccountPrefs(key);
+      const cur = Number.isFinite(Number(prefs.balance)) ? Number(prefs.balance) : MIN_BALANCE;
+      const nextBal = Math.max(0, cur + amt);
+      try { localStorage.setItem(key, JSON.stringify({ ...prefs, balance: nextBal })); } catch {}
+      addNotificationForEmail(target.email, 'admin', `Recibiste 💷 ${amt} del panel de control.`);
+      if (normEmail(target.email) === normEmail(currentEmail)) refreshBalanceFromStorage();
+      adminChannel?.postMessage({ type: 'balance_sync', targetEmail: target.email });
+      renderAdminPanelData();
+      setAdminStatus(`Listo: ${target.username} (${target.email}) ahora tiene 💷 ${nextBal}.`);
+    }
+
+    function adminSaveGame(id) {
+      if (!isAuthorizedAdmin()) return;
+      const titleInp = document.querySelector(`.adm-game-title[data-gid="${id}"]`);
+      const descInp = document.querySelector(`.adm-game-desc[data-gid="${id}"]`);
+      const priceInp = document.querySelector(`.adm-game-price[data-gid="${id}"]`);
+      const privSel = document.querySelector(`.adm-game-priv[data-gid="${id}"]`);
+      const pubSel = document.querySelector(`.adm-game-pub[data-gid="${id}"]`);
+      const list = loadAllGames();
+      const idx = list.findIndex(g => g.id === id);
+      if (idx < 0) return;
+
+      const newTitle = (titleInp?.value || '').trim() || list[idx].title;
+      const newDesc = (descInp?.value || '').trim();
+      const newPrice = Math.max(0, Number(priceInp?.value) || 0);
+      const newPriv = privSel?.value === 'yes';
+      const newPub = pubSel?.value !== 'no';
+      list[idx] = { ...list[idx], title: newTitle, desc: newDesc, price: newPrice, privateServer: newPriv, published: newPub };
+      saveAllGames(list);
+      gamesChannel?.postMessage({ type: 'sync' });
+      renderGames();
+      renderAdminPanelData();
+      setAdminStatus(`Juego "${newTitle}" actualizado.`);
+    }
+
+    function adminCloneGame(id) {
+      if (!isAuthorizedAdmin()) return;
+      const list = loadAllGames();
+      const src = list.find(g => g.id === id);
+      if (!src) return;
+      const copy = { ...src, id: Date.now(), title: `${src.title} (Copia)` };
+      list.unshift(copy);
+      saveAllGames(list);
+      gamesChannel?.postMessage({ type: 'sync' });
+      renderGames();
+      renderAdminPanelData();
+      setAdminStatus(`Juego clonado: "${copy.title}".`);
+    }
+
+    function adminTestGame(id) {
+      if (!isAuthorizedAdmin()) return;
+      const g = loadAllGames().find(x => x.id === id);
+      if (g) openGame(g);
+    }
+
+    function adminBulkGames(mode) {
+      if (!isAuthorizedAdmin()) return;
+      const list = loadAllGames().map(g => {
+        if (mode === 'free') return { ...g, price: 0 };
+        if (mode === 'hide') return { ...g, published: false };
+        if (mode === 'show') return { ...g, published: true };
+        return g;
+      });
+      saveAllGames(list);
+      gamesChannel?.postMessage({ type: 'sync' });
+      renderGames();
+      renderAdminPanelData();
+      setAdminStatus('Acción masiva aplicada a todos los juegos.');
+    }
+
+    function adminDeleteGame(id) {
+      if (!isAuthorizedAdmin()) return;
+      deleteGame(id);
+      renderAdminPanelData();
+      setAdminStatus('Juego eliminado.');
+    }
+
+    function adminClearChat() {
+      if (!isAuthorizedAdmin()) return;
+      pageChatList.innerHTML = '';
+      adminChannel?.postMessage({ type: 'clear_chat' });
+      setAdminStatus('Chat global limpiado.');
+    }
+
+    function adminResetAllBalances() {
+      if (!isAuthorizedAdmin()) return;
+      const users = getRealUsers();
+      users.forEach(u => {
+        const key = accountKeyForEmail(u.email);
+        const prefs = loadAccountPrefs(key);
+        try { localStorage.setItem(key, JSON.stringify({ ...prefs, balance: MIN_BALANCE })); } catch {}
+      });
+      refreshBalanceFromStorage();
+      adminChannel?.postMessage({ type: 'balance_sync' });
+      renderAdminPanelData();
+      setAdminStatus(`Saldos reseteados a 💷 ${MIN_BALANCE}.`);
+    }
+
+    // Notificaciones por cuenta
+    function getNotifications() {
+      const prefs = loadAccountPrefs(accountKey);
+      return Array.isArray(prefs.notifications) ? prefs.notifications : [];
+    }
+    function addNotification(type, text, extra = {}) {
+      if (!accountKey) return;
+      const list = getNotifications();
+      list.unshift({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type,
+        text,
+        unread: true,
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        ...extra
+      });
+      saveAccountPrefs({ notifications: list.slice(0, 50) });
+      updateNotifBadge();
+    }
+    function addNotificationForEmail(targetEmail, type, text, extra = {}) {
+      if (!targetEmail) return;
+      const key = accountKeyForEmail(targetEmail);
+      const prefs = loadAccountPrefs(key);
+      const list = Array.isArray(prefs.notifications) ? prefs.notifications : [];
+      list.unshift({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type,
+        text,
+        unread: true,
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        ...extra
+      });
+      try { localStorage.setItem(key, JSON.stringify({ ...prefs, notifications: list.slice(0, 50) })); } catch {}
+      if (normEmail(targetEmail) === normEmail(currentEmail)) updateNotifBadge();
+    }
+    function updateNotifBadge() {
+      const unread = getNotifications().filter(n => n.unread).length;
+      const badge = document.getElementById('notifBadge');
+      if (badge) badge.textContent = String(unread);
+    }
+    function openNotifications() {
+      const list = getNotifications().map(n => ({ ...n, unread: false }));
+      saveAccountPrefs({ notifications: list });
+      updateNotifBadge();
+      renderNotifications();
+      document.getElementById('notifModal').classList.add('open');
+    }
+    function closeNotifications() { document.getElementById('notifModal').classList.remove('open'); }
+    function clearNotifications() {
+      saveAccountPrefs({ notifications: [] });
+      updateNotifBadge();
+      renderNotifications();
+    }
+    function acceptFriendRequest(notifId, fromEmail, fromName) {
+      if (fromEmail) {
+        const friends = getFriends();
+        if (!friends.some(f => f.email === fromEmail)) {
+          friends.push({ username: fromName || fromEmail, email: fromEmail });
+          saveAccountPrefs({ friends });
+          updateFriendsLabel();
+          renderSaveSummary();
+        }
+      }
+      const list = getNotifications().map(n => n.id === notifId ? { ...n, type: 'info', text: `Aceptaste la solicitud de amistad de ${fromName || fromEmail}.` } : n);
+      saveAccountPrefs({ notifications: list });
+      renderNotifications();
+    }
+    function rejectFriendRequest(notifId, fromName) {
+      const list = getNotifications().map(n => n.id === notifId ? { ...n, type: 'info', text: `Rechazaste la solicitud de amistad de ${fromName || 'usuario'}.` } : n);
+      saveAccountPrefs({ notifications: list });
+      renderNotifications();
+    }
+    function renderNotifications() {
+      const box = document.getElementById('notifList');
+      const list = getNotifications();
+      if (!list.length) {
+        box.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0;">No tienes notificaciones todavía.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      list.forEach(n => {
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        row.innerHTML = `
+          <div>
+            <div style="font-size:13px;font-weight:800;">${esc(n.text)}</div>
+            <div style="font-size:11px;color:var(--muted);">${esc(n.time || '')}</div>
+          </div>`;
+        if (n.type === 'friend_request') {
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '6px';
+          const bYes = document.createElement('button');
+          bYes.className = 'mini-btn';
+          bYes.textContent = 'Aceptar';
+          bYes.onclick = () => acceptFriendRequest(n.id, n.fromEmail, n.fromName);
+          const bNo = document.createElement('button');
+          bNo.className = 'mini-btn';
+          bNo.textContent = 'No';
+          bNo.onclick = () => rejectFriendRequest(n.id, n.fromName);
+          actions.appendChild(bYes);
+          actions.appendChild(bNo);
+          row.appendChild(actions);
+        }
+        box.appendChild(row);
+      });
+    }
+
+    function openCreatorProfile(creatorName, creatorEmail) {
+      const name = creatorName || 'Jugador';
+      const email = creatorEmail || '';
+      const friends = getFriends();
+      const isMe = email && email === currentEmail;
+      const isFriend = email ? friends.some(f => f.email === email) : friends.some(f => f.username === name);
+      const games = loadAllGames().filter(g => g.published !== false && (email ? g.creatorEmail === email : g.creator === name));
+
+      document.getElementById('creatorModalTitle').textContent = name;
+      const body = document.getElementById('creatorModalBody');
+      body.innerHTML = `
+        <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+          Creador: <strong>${esc(name)}</strong>${email ? ` · ${esc(email)}` : ''}
+        </div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">Juegos publicados (${games.length})</div>
+        ${games.map(g => `<div class="save-history-item"><strong>${esc(g.title)}</strong> · ${g.price > 0 ? '💷 ' + g.price : 'Gratis'}</div>`).join('') || '<div style="font-size:12px;color:var(--muted);">Sin juegos listados.</div>'}
+        <div id="creatorActionRow" style="display:flex;gap:8px;margin-top:14px;"></div>
+      `;
+      const actionRow = document.getElementById('creatorActionRow');
+      if (isMe) {
+        actionRow.innerHTML = '<div style="font-size:12.5px;color:var(--muted);">Este es tu perfil.</div>';
+      } else if (isFriend) {
+        actionRow.innerHTML = '<div style="font-size:12.5px;font-weight:800;color:#16a34a;">Ya es tu amigo.</div>';
+      } else {
+        const btnAdd = document.createElement('button');
+        btnAdd.className = 'auth-submit';
+        btnAdd.textContent = 'Agregar';
+        btnAdd.onclick = () => {
+          sendFriendRequest({ username: name, email });
+          btnAdd.textContent = 'Solicitud enviada';
+          btnAdd.disabled = true;
+        };
+        const btnNo = document.createElement('button');
+        btnAdd.style.flex = '1';
+        btnNo.className = 'mini-btn';
+        btnNo.style.padding = '12px 16px';
+        btnNo.textContent = 'No';
+        btnNo.onclick = closeCreatorModal;
+        actionRow.appendChild(btnAdd);
+        actionRow.appendChild(btnNo);
+      }
+      document.getElementById('creatorModal').classList.add('open');
+    }
+    function closeCreatorModal() { document.getElementById('creatorModal').classList.remove('open'); }
+
+    function sendFriendRequest(targetUser) {
+      if (!targetUser || !targetUser.email || targetUser.email === currentEmail) return;
+      addNotificationForEmail(
+        targetUser.email,
+        'friend_request',
+        `${currentUser} te envió una solicitud de amistad. ¿Aceptar?`,
+        { fromEmail: currentEmail, fromName: currentUser }
+      );
+      addNotification('info', `Enviaste solicitud de amistad a ${targetUser.username}.`);
+    }
+
+    function getPurchasedGames() {
+      const prefs = loadAccountPrefs(accountKey);
+      return Array.isArray(prefs.purchasedGames) ? prefs.purchasedGames : [];
+    }
+    function hasPurchasedGame(gameId) {
+      return getPurchasedGames().includes(String(gameId));
+    }
+    function markGamePurchased(gameId) {
+      const list = getPurchasedGames();
+      const key = String(gameId);
+      if (!list.includes(key)) {
+        list.push(key);
+        saveAccountPrefs({ purchasedGames: list, balance });
+      }
+    }
+
+    function enterAppWithSession(username, email, password) {
+      currentEmail = normEmail(email);
+      accountKey = accountKeyForEmail(currentEmail);
+      const prefs = loadAccountPrefs(accountKey);
+      currentUser = prefs.username || username;
+      const savedBal = Number(prefs.balance);
+      balance = Number.isFinite(savedBal) ? savedBal : MIN_BALANCE;
+      document.getElementById('balanceVal').textContent = balance;
+
+      saveSession(currentUser, currentEmail, password);
+      registerRealUser(currentUser, currentEmail);
+      syncAdminButton();
+      refreshUserLabels();
+      updateFriendsLabel();
+      updateNotifBadge();
+
+      if (prefs.avatarUrl) applyAvatar(prefs.avatarUrl, true, false);
+      else applyAvatar(prefs.avatarPreset || currentUser.charAt(0).toUpperCase() || 'U', false, false);
+      if (prefs.wallValue) setWallpaper(prefs.wallValue, Boolean(prefs.wallIsImage), false);
+      else setWallpaper('#ffffff', false, false);
+
+      renderSaveSummary();
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.add('active');
+      checkStoredAnnouncement();
+      renderGames();
+    }
+
+    function getFriends() {
+      const prefs = loadAccountPrefs(accountKey);
+      return Array.isArray(prefs.friends) ? prefs.friends : [];
+    }
+    function updateFriendsLabel() {
+      const friends = getFriends();
+      const el = document.getElementById('friendCount');
+      if (!friends.length) el.textContent = '0 amigos añadidos';
+      else {
+        const last = friends[friends.length - 1];
+        el.textContent = `${friends.length} amigo${friends.length === 1 ? '' : 's'} añadido${friends.length === 1 ? '' : 's'} · Último: ${last.username}`;
+      }
+    }
+    function addFriendReal(userObj) {
+      if (!userObj || userObj.email === currentEmail) return;
+      sendFriendRequest(userObj);
+      renderFriendResults();
+      renderGlobalSearch();
+    }
+
+    function openFriendSearch() {
+      document.getElementById('friendSearchInput').value = '';
+      document.getElementById('friendModal').classList.add('open');
+      renderFriendResults();
+    }
+    function closeFriendSearch() { document.getElementById('friendModal').classList.remove('open'); }
+
+    function renderFriendResults() {
+      const q = (document.getElementById('friendSearchInput').value || '').trim().toLowerCase();
+      const box = document.getElementById('friendResults');
+      const friends = getFriends();
+      const users = getRealUsers().filter(u =>
+        u.email !== currentEmail &&
+        (!q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+      );
+
+      if (!users.length) {
+        box.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:8px 0;">No hay usuarios reales que coincidan.</div>';
+        return;
+      }
+
+      box.innerHTML = '';
+      users.forEach(u => {
+        const isFriend = friends.some(f => f.email === u.email);
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        row.innerHTML = `<div><div style="font-size:13.5px;font-weight:800;">${esc(u.username)}</div><div style="font-size:11.5px;color:var(--muted);">${esc(u.email)}</div></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'mini-btn';
+        btn.textContent = isFriend ? 'Amigo' : 'Añadir';
+        btn.disabled = isFriend;
+        btn.onclick = () => { addFriendReal(u); btn.textContent = 'Enviada'; btn.disabled = true; };
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    function openGlobalSearch() {
+      document.getElementById('globalSearchInput').value = '';
+      document.getElementById('globalSearchModal').classList.add('open');
+      renderGlobalSearch();
+    }
+    function closeGlobalSearch() { document.getElementById('globalSearchModal').classList.remove('open'); }
+
+    function renderGlobalSearch() {
+      const q = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+      const box = document.getElementById('globalSearchResults');
+      const users = getRealUsers().filter(u =>
+        !q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      );
+      const games = loadAllGames().filter(g =>
+        g.published !== false &&
+        (!q || g.title.toLowerCase().includes(q) || (g.creator || '').toLowerCase().includes(q))
+      );
+      const friends = getFriends();
+
+      box.innerHTML = `<div style="font-size:12px;font-weight:900;margin-bottom:4px;">Usuarios (${users.length})</div>`;
+      if (!users.length) {
+        box.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Sin usuarios.</div>');
+      } else {
+        users.forEach(u => {
+          const isMe = u.email === currentEmail;
+          const isFriend = friends.some(f => f.email === u.email);
+          const row = document.createElement('div');
+          row.className = 'result-row';
+          row.innerHTML = `<div><div style="font-size:13px;font-weight:800;">${esc(u.username)}</div><div style="font-size:11px;color:var(--muted);">${esc(u.email)}</div></div>`;
+          const btn = document.createElement('button');
+          btn.className = 'mini-btn';
+          btn.textContent = isMe ? 'Tú' : (isFriend ? 'Amigo' : 'Añadir');
+          btn.disabled = isMe || isFriend;
+          btn.onclick = () => { addFriendReal(u); btn.textContent = 'Enviada'; btn.disabled = true; };
+          row.appendChild(btn);
+          box.appendChild(row);
+        });
+      }
+
+      box.insertAdjacentHTML('beforeend', `<div style="font-size:12px;font-weight:900;margin:12px 0 4px;">Juegos (${games.length})</div>`);
+      if (!games.length) {
+        box.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:var(--muted);">Sin juegos.</div>');
+      } else {
+        games.forEach(g => {
+          const row = document.createElement('div');
+          row.className = 'result-row';
+          row.innerHTML = `<div><div style="font-size:13px;font-weight:800;">${esc(g.title)}</div><div style="font-size:11px;color:var(--muted);">Por ${esc(g.creator)}</div></div>`;
+          const btn = document.createElement('button');
+          btn.className = 'mini-btn';
+          btn.textContent = 'Jugar';
+          btn.onclick = () => { closeGlobalSearch(); handleGameClick(g); };
+          row.appendChild(btn);
+          box.appendChild(row);
+        });
+      }
+    }
+
+    function renderSaveSummary() {
+      const prefs = loadAccountPrefs(accountKey);
+      const history = Array.isArray(prefs.gameSaves) ? prefs.gameSaves : [];
+      const friends = Array.isArray(prefs.friends) ? prefs.friends : [];
+      const bought = Array.isArray(prefs.purchasedGames) ? prefs.purchasedGames : [];
+      const box = document.getElementById('saveSummary');
+      if (!box) return;
+
+      let html = `
+        <div class="save-line"><strong>Cuenta:</strong> ${esc(currentUser)} (${esc(currentEmail)})</div>
+        <div class="save-line"><strong>Saldo:</strong> 💷 ${balance} · <strong>Amigos:</strong> ${friends.length} · <strong>Comprados:</strong> ${bought.length}</div>
+        <div class="save-line"><strong>Partidas guardadas:</strong> ${history.length}</div>
+      `;
+      if (history.length) {
+        history.slice(0, 6).forEach(h => {
+          html += `<div class="save-history-item"><strong>${esc(h.title)}</strong> · Jugado ${h.plays} vez/veces · Mejor puntaje: ${h.bestScore} · Última salida: ${esc(h.lastExit)}</div>`;
+        });
+      } else {
+        html += `<div class="save-line" style="color:var(--muted);">Al salir de un juego, tu progreso se guarda aquí automáticamente.</div>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function isFullHtmlScript(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      return s.includes('<!doctype') || s.includes('<html') || (s.includes('<canvas') && s.includes('<script'));
+    }
+    function looksLikeLuaScript(raw) {
+      const s = String(raw || '');
+      return /(^|\n)\s*local\s+/m.test(s) || /\b(then|elseif|end)\b/.test(s) || /--\[\[/.test(s) || /(^|\n)\s*--/m.test(s);
+    }
+    function luaToGameJs(rawLua) {
+      let code = String(rawLua || '');
+      code = code.replace(/--\[\[[\s\S]*?\]\]/g, '');
+      code = code.replace(/--.*$/gm, '');
+      code = code.replace(/\bnot\s+/g, '!');
+      code = code.replace(/~=/g, '!==');
+      code = code.replace(/\band\b/g, '&&');
+      code = code.replace(/\bor\b/g, '||');
+      code = code.replace(/\.\./g, '+');
+      code = code.replace(/^\s*local\s+/gm, 'let ');
+      code = code.replace(/function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)/g, 'function $1($2) {');
+      code = code.replace(/if\s+(.+?)\s+then\b/g, 'if ($1) {');
+      code = code.replace(/\belseif\s+(.+?)\s+then\b/g, '} else if ($1) {');
+      code = code.replace(/\belse\b/g, '} else {');
+      code = code.replace(/\bend\b/g, '}');
+      code = code.replace(/\bprint\s*\(/g, 'game.log(');
+      return code;
+    }
+    function sanitizeEmbedHtml(rawHtml) {
+      return String(rawHtml || '')
+        .replace(/<\/html>\s*[\s\S]*$/i, '</html>')
+        .replace(/localStorage\.getItem\(['"]crownAdminUntil['"]\)/g, '0')
+        .replace(/localStorage\.setItem\(['"]crownAdminUntil['"],\s*String\(expiresAt\)\)/g, 'void 0');
+    }
+
+    function compileScriptToWorld(rawScript) {
+      const raw = String(rawScript || '');
+      if (isFullHtmlScript(raw)) {
+        return {
+          mode: 'html', isHtmlGame: true, htmlDoc: sanitizeEmbedHtml(raw),
+          speed: 6, playerColor: '#38bdf8', bgColor: '#070b14',
+          spawn: { x: 60, y: 60 }, blocks: [], coins: [], lavas: []
+        };
+      }
+      const luaMode = looksLikeLuaScript(raw);
+      const execCode = luaMode ? luaToGameJs(raw) : raw;
+      const world = {
+        mode: luaMode ? 'lua-bridge' : 'js-game',
+        isHtmlGame: false, htmlDoc: '',
+        speed: 6, playerColor: '#38bdf8', bgColor: '#070b14',
+        spawn: { x: 60, y: 60 }, blocks: [], coins: [], lavas: []
+      };
+      const api = {
+        get speed() { return world.speed; },
+        set speed(v) { const n = Number(v); if (Number.isFinite(n) && n > 0) world.speed = Math.min(20, Math.max(2, n)); },
+        get playerColor() { return world.playerColor; },
+        set playerColor(v) { if (v) world.playerColor = String(v); },
+        get bgColor() { return world.bgColor; },
+        set bgColor(v) { if (v) world.bgColor = String(v); },
+        setSpawn(x, y) { world.spawn = { x: Number(x) || 60, y: Number(y) || 60 }; },
+        addBlock(x, y, w, h) { world.blocks.push({ x: Number(x) || 100, y: Number(y) || 100, w: Number(w) || 80, h: Number(h) || 22 }); },
+        addCoin(x, y) { world.coins.push({ x: Number(x) || 150, y: Number(y) || 100, w: 24, h: 24 }); },
+        addLava(x, y, w, h) { world.lavas.push({ x: Number(x) || 220, y: Number(y) || 160, w: Number(w) || 90, h: Number(h) || 22 }); },
+        log() {}
+      };
+      try { new Function('game', execCode)(api); } catch { world.blocks.push({ x: 110, y: 110, w: 90, h: 22 }); }
+      if (!world.coins.length) world.coins.push({ x: 200, y: 100, w: 24, h: 24 });
+      return world;
+    }
+
+    function drawPreviewWorld(world) {
+      const c = document.getElementById('previewCanvas');
+      const f = document.getElementById('previewFrame');
+      if (world.isHtmlGame) {
+        c.style.display = 'none';
+        f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+        f.style.display = 'block';
+        f.srcdoc = world.htmlDoc;
+        return;
+      }
+      f.style.display = 'none'; f.srcdoc = ''; c.style.display = 'block';
+      const ctx = c.getContext('2d');
+      c.width = c.clientWidth || 360; c.height = c.clientHeight || 170;
+      ctx.fillStyle = world.bgColor || '#070b14'; ctx.fillRect(0, 0, c.width, c.height);
+      for (const b of world.blocks) { ctx.fillStyle = '#475569'; ctx.fillRect(b.x, b.y, b.w, b.h); }
+      for (const l of world.lavas) { ctx.fillStyle = '#ef4444'; ctx.fillRect(l.x, l.y, l.w, l.h); }
+      for (const cn of world.coins) { ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cn.x + 12, cn.y + 12, 11, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = world.playerColor || '#38bdf8';
+      ctx.beginPath(); ctx.arc(world.spawn.x, world.spawn.y, 13, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function compileAndPreview(launchPlay = false) {
+      const raw = document.getElementById('studioScript').value;
+      const world = compileScriptToWorld(raw);
+      drawPreviewWorld(world);
+      document.getElementById('scriptStatus').textContent =
+        world.isHtmlGame ? 'Modo HTML · iframe activo' : `Modo ${world.mode} · ${world.blocks.length} bloques · ${world.coins.length} monedas`;
+      if (launchPlay) openGame({ id: 'preview', title: 'Prueba de Script', creator: currentUser, price: 0, privateServer: false, world });
+    }
+
+    function openStudio() { document.getElementById('studioModal').classList.add('open'); compileAndPreview(false); }
+    function closeStudio() { document.getElementById('studioModal').classList.remove('open'); }
+
+    function togglePriceField() {
+      const isPaid = document.getElementById('pubPaid').value === 'yes';
+      document.getElementById('pubPriceField').style.display = isPaid ? 'flex' : 'none';
+      if (!isPaid) document.getElementById('pubPrice').value = '0';
+    }
+
+    function openPublishModal() {
+      pubImageData = null;
+      document.getElementById('pubImgPreview').style.backgroundImage = 'none';
+      document.getElementById('pubImgPreview').textContent = 'Sin imagen';
+      document.getElementById('pubImgFile').value = '';
+      document.getElementById('pubName').value = '';
+      document.getElementById('pubDesc').value = '';
+      document.getElementById('pubPrivate').value = 'no';
+      document.getElementById('pubPaid').value = 'no';
+      document.getElementById('pubPrice').value = '10';
+      togglePriceField();
+      document.getElementById('pubError').textContent = '';
+      document.getElementById('publishModal').classList.add('open');
+    }
+    function closePublishModal() { document.getElementById('publishModal').classList.remove('open'); }
+
+    function handlePubImage(ev) {
+      const file = ev.target.files?.[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        pubImageData = r.result;
+        const prev = document.getElementById('pubImgPreview');
+        prev.style.backgroundImage = `url("${r.result}")`; prev.textContent = '';
+      };
+      r.readAsDataURL(file);
+    }
+
+    function confirmCreateGame() {
+      const name = document.getElementById('pubName').value.trim();
+      const desc = document.getElementById('pubDesc').value.trim();
+      const privateServer = document.getElementById('pubPrivate').value === 'yes';
+      const isPaid = document.getElementById('pubPaid').value === 'yes';
+      const price = isPaid ? Math.max(1, Number(document.getElementById('pubPrice').value) || 1) : 0;
+      const err = document.getElementById('pubError');
+      if (!name) { err.textContent = 'Escribe el nombre del juego.'; return; }
+
+      const script = document.getElementById('studioScript').value;
+      const world = compileScriptToWorld(script);
+      const gameObj = {
+        id: Date.now(), title: name, desc, image: pubImageData,
+        privateServer, price, script, world,
+        creator: currentUser, creatorEmail: currentEmail, published: true
+      };
+      const list = loadAllGames();
+      list.unshift(gameObj);
+      try {
+        saveAllGames(list);
+      } catch {
+        gameObj.image = null;
+        saveAllGames(list);
+      }
+      addNotification('publish', `Publicaste el juego "${name}".`);
+      gamesChannel?.postMessage({ type: 'sync' });
+      closePublishModal();
+      closeStudio();
+
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view-card').forEach(v => v.classList.remove('active'));
+      document.querySelector('.nav-item[data-view="inicio"]')?.classList.add('active');
+      document.getElementById('view-inicio').classList.add('active');
+      renderGames();
+    }
+
+    function handleGameClick(g) {
+      const price = Number(g.price) || 0;
+      if (price <= 0 || hasPurchasedGame(g.id) || isAuthorizedAdmin()) {
+        openGame(g);
+        return;
+      }
+      pendingBuyGame = g;
+      const unit = price === 1 ? 'peso' : 'pesos';
+      document.getElementById('buyText').textContent = `Este juego cuesta ${price} ${unit} (💷 ${price}). ¿Quieres comprarlo?`;
+      document.getElementById('buySubText').textContent = `Tu saldo actual: 💷 ${balance} · Solo se paga una vez.`;
+      document.getElementById('buyError').textContent = '';
+      document.getElementById('confirmBuyBtn').onclick = () => {
+        if (balance < price) {
+          document.getElementById('buyError').textContent = 'No tienes suficientes monedas 💷.';
+          return;
+        }
+        balance = Math.max(0, balance - price);
+        document.getElementById('balanceVal').textContent = balance;
+        saveAccountPrefs({ balance });
+        markGamePurchased(g.id);
+        addNotification('purchase', `Has pagado el juego "${g.title}".`);
+        closeBuyModal();
+        renderGames();
+        renderSaveSummary();
+        openGame(g);
+      };
+      document.getElementById('buyModal').classList.add('open');
+    }
+    function closeBuyModal() {
+      pendingBuyGame = null;
+      document.getElementById('buyModal').classList.remove('open');
+    }
+
+    function renderGames() {
+      const grid = document.getElementById('gamesGrid');
+      const myListEl = document.getElementById('myGamesList');
+      const all = loadAllGames();
+      const published = all.filter(g => g.published !== false);
+
+      if (!published.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:var(--muted);">Aún no hay juegos publicados. Toca ••• → Crear.</div>';
+      } else {
+        grid.innerHTML = '';
+        published.forEach(g => {
+          const card = document.createElement('div');
+          card.className = 'game-card';
+          const bgStyle = g.image
+            ? `background-image:url("${g.image}");`
+            : `background:linear-gradient(135deg,#0f172a,${g.world?.playerColor || '#2563eb'});`;
+          const bought = hasPurchasedGame(g.id);
+          const priceTxt = g.price > 0
+            ? (bought ? `Pagado · 💷 ${g.price}` : `💷 ${g.price}`)
+            : 'Gratis';
+          const privTxt = g.privateServer ? ' · Privado' : '';
+          card.innerHTML = `
+            <div class="game-banner" style="${bgStyle}"><span>${esc(priceTxt)}${esc(privTxt)}</span></div>
+            <div class="game-body">
+              <div class="game-title">${esc(g.title)}</div>
+              <div class="game-meta">Por <span class="creator-link" data-creator="${esc(g.creator || 'Jugador')}" data-email="${esc(g.creatorEmail || '')}">${esc(g.creator || 'Jugador')}</span></div>
+              ${g.desc ? `<div class="game-desc">${esc(g.desc)}</div>` : ''}
+            </div>`;
+          const link = card.querySelector('.creator-link');
+          if (link) {
+            link.onclick = ev => {
+              ev.stopPropagation();
+              openCreatorProfile(link.dataset.creator, link.dataset.email);
+            };
+          }
+          card.onclick = () => handleGameClick(g);
+          grid.appendChild(card);
+        });
+      }
+
+      const mine = all.filter(g => g.creatorEmail && g.creatorEmail === currentEmail);
+      myListEl.innerHTML = mine.length ? '' : '<div style="font-size:12.5px;color:var(--muted);margin-top:6px;">No tienes juegos en tu perfil todavía.</div>';
+      mine.forEach(g => {
+        const row = document.createElement('div');
+        row.className = 'my-game-row';
+        row.innerHTML = `
+          <div>
+            <div style="font-size:13.5px;font-weight:800;">${esc(g.title)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${g.price > 0 ? '💷 ' + g.price : 'Gratis'} · ${g.privateServer ? 'Privado' : 'Público'}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" onclick="playGameById(${g.id})">Jugar</button>
+            <button class="mini-btn" onclick="deleteGame(${g.id})">Borrar</button>
+          </div>`;
+        myListEl.appendChild(row);
+      });
+    }
+
+    function playGameById(id) { const g = loadAllGames().find(x => x.id === id); if (g) handleGameClick(g); }
+    function deleteGame(id) { saveAllGames(loadAllGames().filter(x => x.id !== id)); gamesChannel?.postMessage({ type: 'sync' }); renderGames(); }
+    if (gamesChannel) gamesChannel.onmessage = () => renderGames();
+
+    function refreshUserLabels() {
+      document.getElementById('homeUsername').textContent = currentUser;
+      document.getElementById('profileMeta').textContent = `${currentUser} · ${currentEmail}`;
+      document.getElementById('editUsername').value = currentUser;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const email = normEmail(document.getElementById('loginEmail').value);
+      const pass = document.getElementById('loginPassword').value.trim();
+      const err = document.getElementById('authError');
+      if (!username) { err.textContent = 'El usuario es obligatorio.'; return; }
+      if (!email || !email.includes('@') || !email.includes('.')) { err.textContent = 'Ingresa un correo válido.'; return; }
+      if (!pass) { err.textContent = 'La contraseña es obligatoria.'; return; }
+
+      err.textContent = '';
+      enterAppWithSession(username, email, pass);
+    });
+
+    const saved = getSavedSession();
+    if (saved && saved.email && saved.password) {
+      document.getElementById('loginUsername').value = saved.username || '';
+      document.getElementById('loginEmail').value = saved.email;
+      document.getElementById('loginPassword').value = saved.password;
+      enterAppWithSession(saved.username || 'Jugador', saved.email, saved.password);
+    }
+
+    function saveUsername() {
+      const val = document.getElementById('editUsername').value.trim(); if (!val) return;
+      currentUser = val;
+      const s = getSavedSession();
+      saveSession(currentUser, currentEmail, s?.password || '');
+      registerRealUser(currentUser, currentEmail);
+      refreshUserLabels();
+      saveAccountPrefs({ username: currentUser });
+      renderSaveSummary();
+    }
+    function toggleProfileEditor() { document.getElementById('profileEditor').classList.toggle('open'); }
+    function applyAvatar(textOrUrl, isUrl = false, persist = true) {
+      currentAvatar = isUrl ? { text: '', url: textOrUrl } : { text: textOrUrl, url: null };
+      [document.getElementById('profilePic'), document.getElementById('homePic'), document.getElementById('navAv')].forEach(el => {
+        if (!el) return;
+        if (isUrl) { el.textContent = ''; el.style.backgroundImage = `url("${textOrUrl}")`; }
+        else { el.style.backgroundImage = 'none'; el.textContent = textOrUrl; }
+      });
+      if (persist) saveAccountPrefs(isUrl ? { avatarUrl: textOrUrl, avatarPreset: null } : { avatarPreset: textOrUrl, avatarUrl: null });
+    }
+    function setAvatarPreset(val) { applyAvatar(val, false, true); }
+    function uploadAvatar(ev) { const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => applyAvatar(r.result, true, true); r.readAsDataURL(f); }
+    function setWallpaper(val, isImg = false, persist = true) {
+      const shell = document.getElementById('appShell');
+      if (isImg) { shell.style.backgroundImage = val.startsWith('data:') ? `url("${val}")` : val; shell.style.backgroundColor = '#ffffff'; }
+      else { shell.style.backgroundImage = 'none'; shell.style.backgroundColor = val; }
+      if (persist) saveAccountPrefs({ wallValue: val, wallIsImage: isImg });
+    }
+    function uploadWallpaper(ev) { const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setWallpaper(r.result, true, true); r.readAsDataURL(f); }
+
+    function renderChatMsg(msg) {
+      const item = document.createElement('div'); item.className = 'chat-item';
+      const av = document.createElement('div'); av.className = 'chat-av';
+      if (msg.avatarUrl) av.style.backgroundImage = `url("${msg.avatarUrl}")`; else av.textContent = msg.avatarText || 'U';
+      const body = document.createElement('div');
+      body.innerHTML = `<div class="chat-who">${esc(msg.who)}</div><div class="chat-txt">${esc(msg.text)}</div>`;
+      item.appendChild(av); item.appendChild(body);
+      pageChatList.appendChild(item); pageChatList.scrollTop = pageChatList.scrollHeight;
+    }
+    function sendPageChat() {
+      const inp = document.getElementById('pageChatInput'); const txt = inp.value.trim(); if (!txt) return;
+      const payload = { who: currentUser, text: txt, avatarText: currentAvatar.text || currentUser.charAt(0).toUpperCase() || 'U', avatarUrl: currentAvatar.url };
+      renderChatMsg(payload); channel?.postMessage(payload); inp.value = '';
+    }
+    if (channel) channel.onmessage = ev => ev.data?.text && renderChatMsg(ev.data);
+
+    let playLoopId = null;
+    const playState = { x: 60, y: 60, score: 0, keys: {}, coins: [] };
+
+    function mountHtmlInModal(htmlDoc) {
+      const modal = document.getElementById('playModal');
+      let frame = document.getElementById('htmlGameFrame');
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.id = 'htmlGameFrame';
+        frame.style.cssText = 'flex:1;width:100%;height:100%;border:none;background:#070b14;touch-action:none;';
+        modal.insertBefore(frame, document.getElementById('playCanvas'));
+      }
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      document.getElementById('playCanvas').style.display = 'none';
+      document.querySelector('.play-controls').style.display = 'none';
+      frame.style.display = 'block';
+      frame.srcdoc = sanitizeEmbedHtml(htmlDoc);
+      frame.onload = () => { try { frame.contentWindow?.focus(); } catch {} };
+    }
+
+    function openGame(g) {
+      const world = g.world || compileScriptToWorld(g.script || '');
+      activeGameSession = { id: g.id || g.title, title: g.title || 'Juego', startedAt: Date.now() };
+      document.getElementById('playTitle').textContent = g.title;
+      document.getElementById('playMeta').textContent = `by ${g.creator}${g.privateServer ? ' · Privado' : ''}`;
+      document.getElementById('playModal').classList.add('open');
+
+      if (world.isHtmlGame && world.htmlDoc) {
+        cancelAnimationFrame(playLoopId);
+        mountHtmlInModal(world.htmlDoc);
+        return;
+      }
+
+      const frame = document.getElementById('htmlGameFrame');
+      if (frame) { frame.style.display = 'none'; frame.srcdoc = ''; }
+      document.getElementById('playCanvas').style.display = 'block';
+      document.querySelector('.play-controls').style.display = 'flex';
+
+      const sp = world.spawn || { x: 60, y: 60 };
+      playState.x = sp.x; playState.y = sp.y; playState.score = 0;
+      playState.coins = (world.coins || []).map(o => ({ ...o, taken: false }));
+
+      const c = document.getElementById('playCanvas');
+      const ctx = c.getContext('2d');
+      c.width = c.clientWidth; c.height = c.clientHeight;
+
+      cancelAnimationFrame(playLoopId);
+      const tick = () => {
+        const speed = world.speed || 6;
+        const prevX = playState.x, prevY = playState.y;
+        if (playState.keys.left) playState.x -= speed;
+        if (playState.keys.right) playState.x += speed;
+        if (playState.keys.up) playState.y -= speed;
+        if (playState.keys.down) playState.y += speed;
+        playState.x = Math.max(16, Math.min(c.width - 16, playState.x));
+        playState.y = Math.max(16, Math.min(c.height - 16, playState.y));
+
+        for (const b of world.blocks || []) {
+          if (playState.x + 15 > b.x && playState.x - 15 < b.x + b.w && playState.y + 15 > b.y && playState.y - 15 < b.y + b.h) {
+            playState.x = prevX; playState.y = prevY;
+          }
+        }
+        for (const l of world.lavas || []) {
+          if (playState.x + 14 > l.x && playState.x - 14 < l.x + l.w && playState.y + 14 > l.y && playState.y - 14 < l.y + l.h) {
+            playState.x = sp.x; playState.y = sp.y; playState.score = Math.max(0, playState.score - 5);
+          }
+        }
+        for (const cn of playState.coins) {
+          if (!cn.taken && Math.hypot(playState.x - (cn.x + 12), playState.y - (cn.y + 12)) < 26) {
+            cn.taken = true; playState.score += 10;
+          }
+        }
+
+        ctx.fillStyle = world.bgColor || '#070b14'; ctx.fillRect(0, 0, c.width, c.height);
+        for (const b of world.blocks || []) { ctx.fillStyle = '#475569'; ctx.fillRect(b.x, b.y, b.w, b.h); }
+        for (const l of world.lavas || []) { ctx.fillStyle = '#ef4444'; ctx.fillRect(l.x, l.y, l.w, l.h); }
+        for (const cn of playState.coins) {
+          if (cn.taken) continue;
+          ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cn.x + 12, cn.y + 12, 11, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = world.playerColor || '#38bdf8';
+        ctx.beginPath(); ctx.arc(playState.x, playState.y, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '800 15px system-ui';
+        ctx.fillText(`Puntos: ${playState.score}`, 16, 28);
+        playLoopId = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    function saveGameProgressOnExit() {
+      if (!activeGameSession || !accountKey) return;
+      const prefs = loadAccountPrefs(accountKey);
+      const list = Array.isArray(prefs.gameSaves) ? [...prefs.gameSaves] : [];
+      const idx = list.findIndex(item => item.title === activeGameSession.title);
+      const nowStr = new Date().toLocaleString('es-MX', { hour12: false });
+      const scoreNow = Number(playState.score) || 0;
+
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          plays: (Number(list[idx].plays) || 0) + 1,
+          bestScore: Math.max(Number(list[idx].bestScore) || 0, scoreNow),
+          lastExit: nowStr
+        };
+      } else {
+        list.unshift({
+          title: activeGameSession.title,
+          plays: 1,
+          bestScore: scoreNow,
+          lastExit: nowStr
+        });
+      }
+      saveAccountPrefs({ gameSaves: list, balance });
+      activeGameSession = null;
+      renderSaveSummary();
+    }
+
+    function closePlayModal() {
+      cancelAnimationFrame(playLoopId);
+      saveGameProgressOnExit();
+      const frame = document.getElementById('htmlGameFrame');
+      if (frame) { frame.style.display = 'none'; frame.srcdoc = ''; }
+      document.getElementById('playModal').classList.remove('open');
+    }
+
+    document.querySelectorAll('.p-btn[data-dir]').forEach(btn => {
+      const d = btn.dataset.dir;
+      btn.addEventListener('pointerdown', () => playState.keys[d] = true);
+      btn.addEventListener('pointerup', () => playState.keys[d] = false);
+      btn.addEventListener('pointerleave', () => playState.keys[d] = false);
+    });
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'arrowleft') playState.keys.left = true;
+      if (k === 'd' || k === 'arrowright') playState.keys.right = true;
+      if (k === 'w' || k === 'arrowup') playState.keys.up = true;
+      if (k === 's' || k === 'arrowdown') playState.keys.down = true;
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'arrowleft') playState.keys.left = false;
+      if (k === 'd' || k === 'arrowright') playState.keys.right = false;
+      if (k === 'w' || k === 'arrowup') playState.keys.up = false;
+      if (k === 's' || k === 'arrowdown') playState.keys.down = false;
+    });
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view-card').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.view;
+        document.getElementById('view-' + target).classList.add('active');
+        if (target === 'yo') { renderGames(); renderSaveSummary(); }
+      };
+    });
+  </script>
+</body>
+</html>
