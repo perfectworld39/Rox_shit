@@ -356,26 +356,26 @@
 </head>
 <body>
   <section class="auth-screen" id="authScreen">
-    <form class="auth-card" id="loginForm" novalidate>
+    <form class="auth-card" id="loginForm" autocomplete="off" novalidate>
       <div class="logo-row" style="margin-bottom:4px;">
         <span class="brand-title">rox.shit</span>
       </div>
-      <div class="auth-sub" id="authSubText">Iniciar sesión (obligatorio al entrar)</div>
+      <div class="auth-sub" id="authSubText">Iniciar sesión</div>
 
       <div class="field">
         <label for="loginUsername">Usuario *</label>
-        <input type="text" id="loginUsername" placeholder="Ej: TuNombre1234" required />
+        <input type="text" id="loginUsername" autocomplete="off" placeholder="Ej: TuNombre1234" required />
       </div>
 
       <div class="field">
         <label for="loginEmail">Correo electrónico *</label>
-        <input type="email" id="loginEmail" placeholder="tu@correo.com" required />
+        <input type="email" id="loginEmail" autocomplete="off" placeholder="tu@correo.com" required />
       </div>
 
       <div class="field">
         <label for="loginPassword">Contraseña *</label>
         <div class="pass-wrap">
-          <input type="password" id="loginPassword" placeholder="Escribe tu contraseña" required />
+          <input type="password" id="loginPassword" autocomplete="new-password" placeholder="Escribe tu contraseña" required />
           <button type="button" class="eye-btn" id="toggleEye" title="Mostrar/ocultar contraseña">👁️</button>
         </div>
       </div>
@@ -947,6 +947,14 @@ game.addLava(250, 145, 110, 20)`;
       }
     }
 
+    function clearLoginInputs() {
+      document.getElementById('loginForm').reset();
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginEmail').value = '';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('authError').textContent = '';
+    }
+
     function getSavedSession() {
       try { return JSON.parse(localStorage.getItem(SAVED_SESSION_KEY) || 'null'); } catch { return null; }
     }
@@ -968,15 +976,9 @@ game.addLava(250, 145, 110, 20)`;
         friends: getFriends(),
         purchasedGames: getPurchasedGames()
       });
-      // Mantiene los datos guardados en SAVED_SESSION_KEY para recordarlos,
-      // pero obliga a volver a iniciar sesión al entrar o recargar.
-      const s = getSavedSession();
-      if (s) {
-        document.getElementById('loginUsername').value = s.username || '';
-        document.getElementById('loginEmail').value = s.email || '';
-        document.getElementById('loginPassword').value = s.password || '';
-        document.getElementById('authSubText').textContent = `Sesión guardada (${s.savedAt || 'reciente'}) · Inicia sesión para entrar`;
-      }
+      try { localStorage.removeItem(SAVED_SESSION_KEY); } catch {}
+      clearLoginInputs();
+      document.getElementById('authSubText').textContent = 'Sesión cerrada · Inicia sesión de nuevo';
       document.getElementById('appShell').classList.remove('active');
       document.getElementById('authScreen').classList.remove('hidden');
       syncAdminButton();
@@ -2006,15 +2008,8 @@ game.addLava(250, 145, 110, 20)`;
       enterAppWithSession(username, email, pass);
     });
 
-    // Al entrar o recargar la página: NO entra automáticamente; rellena datos guardados si existen para re-iniciar sesión.
-    const saved = getSavedSession();
-    if (saved && saved.email) {
-      document.getElementById('loginUsername').value = saved.username || '';
-      document.getElementById('loginEmail').value = saved.email || '';
-      document.getElementById('loginPassword').value = saved.password || '';
-      document.getElementById('authSubText').textContent =
-        `Última sesión guardada (${saved.savedAt || 'reciente'}) · Vuelve a iniciar sesión`;
-    }
+    // Siempre arranca/reinicia con el formulario vacío (no auto-rellena ni auto-inicia sesión).
+    clearLoginInputs();
 
     function saveUsername() {
       const val = document.getElementById('editUsername').value.trim(); if (!val) return;
